@@ -9,6 +9,8 @@ permissions:
 
 jobs:
   check:
+    outputs:
+      entry: ${{ steps.asset.outputs.entry }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -23,6 +25,9 @@ jobs:
       - run: npx playwright install --with-deps chromium
       # The browser suite builds the production app and serves it at a project subpath.
       - run: npm run test:browser
+      - name: Identify the tested entry script
+        id: asset
+        run: echo "entry=$(basename dist/assets/index-*.js)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch
         with:
@@ -31,6 +36,8 @@ jobs:
   deploy:
     if: github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch
     needs: check
+    outputs:
+      site: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -45,3 +52,20 @@ jobs:
       - name: Deploy verified artifact
         id: deployment
         uses: actions/deploy-pages@v4
+
+  verify-live:
+    needs: [check, deploy]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Open the published build in Chromium
+        env:
+          SITE: ${{ needs.deploy.outputs.site }}
+          ENTRY: ${{ needs.check.outputs.entry }}
+        run: node scripts/check-pages.mjs "$SITE" "$ENTRY"
