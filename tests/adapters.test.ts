@@ -74,7 +74,7 @@ it('keeps metadata optional and disambiguates searches with scoped requests', as
     })
   })
   const p = createTmdb('synthetic-test-only', fake)
-  expect(await p.search('Twin', null)).toHaveLength(2)
+  expect((await p.search('Twin', null)).matches).toHaveLength(2)
   const m = await p.details('1')
   expect(m.poster).toBe('')
   expect(m.directors[0].name).toBe('A Director')

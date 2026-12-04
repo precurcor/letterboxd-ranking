@@ -1,6 +1,7 @@
+import { tmdb } from '../adapters/tmdb'
 import { MetadataTools } from './Metadata'
 import { useMemo, useState } from 'react'
-import { Search } from 'lucide-react'
+import { Search, Film as FilmIcon } from 'lucide-react'
 import { editFilm, titleOf } from '../application/library'
 import { elo, stars } from '../domain/elo'
 import { tracks, uncertainty } from '../domain/match'
@@ -33,6 +34,12 @@ export default function LibraryPage(props: PageProps) {
     <>
       <Heading title="Film library" action={<UndoButton {...props} />}>
         {s.films.length} films in your collection
+        {!tmdb() && s.films.length > 0 && (
+          <>
+            {' '}
+            · <a href="#settings">Enable TMDB posters</a>
+          </>
+        )}
       </Heading>
       <div className="toolbar">
         <label className="search">
@@ -70,51 +77,70 @@ export default function LibraryPage(props: PageProps) {
               {films.slice(0, limit).map((f) => (
                 <tr key={f.id}>
                   <td>
-                    <details>
-                      <summary>
-                        {titleOf(f)} <small>{f.year}</small>
-                      </summary>
-                      <MetadataTools film={f} />
-                      {f.metadata && (
-                        <p>
-                          {f.metadata.directors.map((c) => c.name).join(', ')} ·{' '}
-                          {f.metadata.runtime} min · {f.metadata.synopsis}
-                        </p>
-                      )}
-                      <p>
-                        {stats.get(f.id)?.opponents.size ?? 0} distinct opponents · uncertainty{' '}
-                        {uncertainty(stats.get(f.id)).toFixed(2)} (heuristic)
-                      </p>
-                      {f.uri && (
-                        <a href={f.uri} target="_blank" rel="noreferrer">
-                          Letterboxd ↗
-                        </a>
-                      )}
-                      <p>Recent comparison scores</p>
-                      <ol>
-                        {s.votes
-                          .filter((v) => v.left === f.id || v.right === f.id)
-                          .slice(-5)
-                          .map((v, i) => (
-                            <li key={i}>
-                              {fmt(v.before[Number(v.right === f.id)])} →{' '}
-                              {fmt(v.after[Number(v.right === f.id)])}
-                            </li>
-                          ))}
-                      </ol>
-                      {f.baseline !== null && (
-                        <button
-                          disabled={f.locked || busy}
-                          onClick={() =>
-                            void change((st) =>
-                              editFilm(st, f.id, { elo: elo(f.baseline!) }, 'reset rating'),
-                            )
-                          }
-                        >
-                          Reset to original
-                        </button>
-                      )}
-                    </details>
+                    <div className="library-film">
+                      <span className="library-poster">
+                        <FilmIcon size={16} />
+                        {f.metadata?.poster && (
+                          <img
+                            key={f.metadata.poster}
+                            src={f.metadata.poster}
+                            alt=""
+                            loading="lazy"
+                            onError={(e) => {
+                              e.currentTarget.hidden = true
+                            }}
+                          />
+                        )}
+                      </span>
+                      <div>
+                        <details>
+                          <summary>
+                            {titleOf(f)} <small>{f.year}</small>
+                          </summary>
+
+                          {f.metadata && (
+                            <p>
+                              {f.metadata.directors.map((c) => c.name).join(', ')} ·{' '}
+                              {f.metadata.runtime} min · {f.metadata.synopsis}
+                            </p>
+                          )}
+                          <p>
+                            {stats.get(f.id)?.opponents.size ?? 0} distinct opponents · uncertainty{' '}
+                            {uncertainty(stats.get(f.id)).toFixed(2)} (heuristic)
+                          </p>
+                          {f.uri && (
+                            <a href={f.uri} target="_blank" rel="noreferrer">
+                              Letterboxd ↗
+                            </a>
+                          )}
+                          <p>Recent comparison scores</p>
+                          <ol>
+                            {s.votes
+                              .filter((v) => v.left === f.id || v.right === f.id)
+                              .slice(-5)
+                              .map((v, i) => (
+                                <li key={i}>
+                                  {fmt(v.before[Number(v.right === f.id)])} →{' '}
+                                  {fmt(v.after[Number(v.right === f.id)])}
+                                </li>
+                              ))}
+                          </ol>
+                          {f.baseline !== null && (
+                            <button
+                              disabled={f.locked || busy}
+                              onClick={() =>
+                                void change((st) =>
+                                  editFilm(st, f.id, { elo: elo(f.baseline!) }, 'reset rating'),
+                                )
+                              }
+                            >
+                              Reset to original
+                            </button>
+                          )}
+                        </details>
+                        <MetadataTools film={f} />
+                      </div>
+                    </div>
                   </td>
                   <td>{fmt(f.baseline)}</td>
                   <td>

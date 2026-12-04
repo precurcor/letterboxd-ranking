@@ -68,7 +68,7 @@ Spreadsheet-sensitive title-only rows need an exact identifier before export. On
 
 Obtain a personal API read access token in your TMDB account and enter it in Settings. A v3 API key also works. Credentials stay in this tab’s memory and clear on reload. They are excluded from backups. Bearer tokens travel in the authorization header. Legacy v3 keys use TMDB’s documented query parameter. [TMDB authentication](https://developer.themoviedb.org/docs/authentication-application)
 
-Film titles, years or IDs go to TMDB only for metadata, and poster images load from its CDN. Exact TMDB IDs support lazy detail lookup. For title searches, choose the intended result yourself. Open a film’s details in Library to link metadata. The provider limits concurrent requests, caches results and briefly caches failures. Missing credentials, offline requests or missing posters leave the rating tools available. Saved text metadata works from IndexedDB. Downloaded posters and offline app startup depend on browser cache.
+Film titles, years or IDs go to TMDB only for metadata, and poster images load from its CDN. Use **Settings → Use credential → Test poster connection** to check authentication and image delivery with a public film. Visible library rows and comparison cards load posters automatically. Films with a TMDB ID use it directly. An imported title without an ID can use an artwork match when the full search returns one film with the same title and release year. This keeps the imported export identifiers intact. If TMDB returns multiple candidates, use the film’s result selector to confirm its identity. Cached metadata survives reload. Re-enter the session credential to look up additional films. The provider limits concurrent requests, caches results and briefly caches failures. Missing credentials, offline requests or missing posters leave the rating tools available. Saved text metadata works from IndexedDB. Downloaded posters and offline app startup depend on browser cache.
 
 This product uses the TMDB API but is not endorsed or certified by TMDB. The application is independent, unofficial and non-commercial. [TMDB attribution](https://developer.themoviedb.org/docs/faq)
 
@@ -90,6 +90,8 @@ npm run test:browser
 The browser suite builds and serves the production bundle under a repository subpath, imports synthetic fixtures and tests IndexedDB persistence, undo, export, restore and the desktop controls. It uses a system Chromium at /usr/bin/chromium when available, or the Playwright browser. Set CHROMIUM_PATH for a different local executable. TMDB tests use synthetic responses.
 
 ## GitHub Pages
+
+**If Pages shows a white screen**, check the publishing source first. Serving the repository branch root exposes the development HTML, which references /src/main.tsx. A working Pages deployment serves the compiled dist/index.html and its JavaScript assets. Switching the source alone still requires a workflow run.
 
 The workflow runs checks on pushes and pull requests. To deploy when ready, choose **Settings → Pages → Build and deployment → GitHub Actions**. From **Actions → Check desktop app and deploy Pages**, select **Run workflow** on the default branch. On success the deployment job reports the Pages URL. Running the app locally does not deploy it. Relative asset paths and hash navigation support project sites and refreshed deep links. [Vite deployment guide](https://vite.dev/guide/static-deploy.html) · [GitHub Pages setup](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site)
 

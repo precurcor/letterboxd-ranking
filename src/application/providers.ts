@@ -14,6 +14,9 @@ export interface RatingExportTarget {
   encode(rows: RatingRow[]): string[]
 }
 export interface MetadataProvider {
-  search(title: string, year: number | null): Promise<(Identity & { poster: string })[]>
+  search(
+    title: string,
+    year: number | null,
+  ): Promise<{ matches: (Identity & { poster: string })[]; complete: boolean }>
   details(id: string): Promise<Metadata>
 }

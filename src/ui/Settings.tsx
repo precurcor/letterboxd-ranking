@@ -10,6 +10,35 @@ export default function SettingsPage(props: PageProps) {
     [boundsOn, setBoundsOn] = useState(!!s.settings.bounds),
     [lo, setLo] = useState(s.settings.bounds?.[0] ?? 0.5),
     [hi, setHi] = useState(s.settings.bounds?.[1] ?? 5)
+  const [checking, setChecking] = useState(false)
+  const [diagnostic, setDiagnostic] = useState('')
+  async function testPosters() {
+    const provider = tmdb()
+    if (!provider) return
+    setChecking(true)
+    setDiagnostic('Checking TMDB with a public film…')
+    try {
+      const m = await provider.details('11')
+      if (provider !== tmdb()) return
+      let message = 'TMDB accepted the credential. This film has no poster.'
+      if (m.poster) {
+        const image = new Image()
+        image.referrerPolicy = 'no-referrer'
+        image.src = m.poster
+        try {
+          await image.decode()
+          message = 'TMDB accepted the credential and the poster loaded.'
+        } catch {
+          message = 'TMDB returned film details, but the poster could not load from image.tmdb.org.'
+        }
+      }
+      if (provider === tmdb()) setDiagnostic(message)
+    } catch (e) {
+      if (provider === tmdb()) setDiagnostic(errorText(e))
+    } finally {
+      setChecking(false)
+    }
+  }
   const proposed: Settings['bounds'] = boundsOn ? [lo, hi] : null
   let count = 0,
     conflict = ''
@@ -185,6 +214,7 @@ export default function SettingsPage(props: PageProps) {
             disabled={!token.trim()}
             onClick={() => {
               setCredential(token)
+              setDiagnostic('')
               setToken('')
               setConnected(true)
               report('Credential enabled in memory for this tab.')
@@ -196,6 +226,7 @@ export default function SettingsPage(props: PageProps) {
             disabled={!connected}
             onClick={() => {
               setCredential('')
+              setDiagnostic('')
               setToken('')
               setConnected(false)
               report('Credential removed.')
@@ -203,8 +234,16 @@ export default function SettingsPage(props: PageProps) {
           >
             Remove credential
           </button>
+          <button disabled={!connected || checking} onClick={() => void testPosters()}>
+            Test poster connection
+          </button>
         </div>
         <small>
+          {diagnostic && (
+            <span className="block" role="status">
+              {diagnostic}
+            </span>
+          )}
           {connected ? 'Credential in session memory' : 'No credential configured'} · Cleared on
           reload · Excluded from backups
         </small>

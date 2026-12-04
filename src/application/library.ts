@@ -59,7 +59,7 @@ export function importLibrary(state: Library, p: ImportPreview) {
       (!f.imdb || !prior.imdb || f.imdb === prior.imdb)
     ) {
       f.metadata = prior.metadata
-      f.tmdb ||= String(prior.metadata.id)
+      f.tmdb ||= prior.tmdb
     }
     if (f.elo !== null) f.elo = bounded(f.elo, state.settings.bounds)
     return f
@@ -216,7 +216,7 @@ export function acceptDraft(s: Library, choice: number): Library {
   if (bounded(r, s.settings.bounds) !== r) throw Error('Selected rating is outside enabled bounds.')
   const film = {
     ...(existing ?? newFilm({ ...d.film, stars: null })),
-    ...(d.metadata ? { metadata: d.metadata, tmdb: String(d.metadata.id) } : {}),
+    ...(d.metadata ? { metadata: d.metadata, tmdb: d.film.tmdb || existing?.tmdb || '' } : {}),
     elo: r,
   }
   const films = existing ? s.films.map((f) => (f === existing ? film : f)) : [...s.films, film]

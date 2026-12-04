@@ -1,3 +1,4 @@
+import { tmdb } from '../adapters/tmdb'
 import MatchFilters from './Filters'
 import { predicate } from '../domain/filters'
 import { contentAvailable } from '../domain/match'
@@ -36,6 +37,11 @@ export default function Compare(props: PageProps) {
           Comparison settings ↗
         </a>
       </div>
+      {!tmdb() && a && b && (!a.metadata?.poster || !b.metadata?.poster) && (
+        <p>
+          <a href="#settings">Enable TMDB posters</a> for this session.
+        </p>
+      )}
       <MatchFilters {...props} />
       {s.settings.match === 'Similar content' && !contentAvailable(pool) && (
         <p>Using adaptive matchmaking until two eligible films have metadata.</p>

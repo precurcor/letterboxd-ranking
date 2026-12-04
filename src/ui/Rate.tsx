@@ -89,10 +89,11 @@ export default function Rate({ s, change, busy, report }: PageProps) {
                 transient
                 onMetadata={
                   f.id === 'draft'
-                    ? (m) => {
+                    ? (m, confirmed) => {
                         void change((st) => {
-                          if (!st.draft) return st
+                          if (!st.draft || st.draft.film !== d.film) return st
                           if (
+                            confirmed &&
                             st.films.some(
                               (other) =>
                                 other.tmdb === String(m.id) && other.id !== st.draft!.existing,
@@ -105,11 +106,13 @@ export default function Rate({ s, change, busy, report }: PageProps) {
                             ...st,
                             draft: {
                               ...st.draft,
-                              film: { ...st.draft.film, tmdb: String(m.id) },
+                              film: confirmed
+                                ? { ...st.draft.film, tmdb: String(m.id) }
+                                : st.draft.film,
                               metadata: m,
                             },
                           }
-                        })
+                        }, true)
                       }
                     : undefined
                 }

@@ -1,1 +1,41 @@
-<!doctype html><html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><meta name="theme-color" content="#141413"/><link rel="icon" href="./mark.svg"/><title>Letterboxed Tinder</title></head><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#141413" />
+    <link rel="icon" href="./mark.svg" />
+    <title>Letterboxed Tinder</title>
+    <style>
+      html {
+        color-scheme: dark;
+        background: #141515;
+      }
+      .startup {
+        margin: 10vh auto;
+        max-width: 38rem;
+        padding: 1.5rem;
+        font: 1rem/1.6 system-ui;
+        color: #eeeae4;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <section class="startup">
+        <h1>Letterboxed Tinder</h1>
+        <p>Opening your screening room…</p>
+        <details>
+          <summary>App taking too long to open?</summary>
+          <p>
+            Reload this page. If you manage this GitHub Pages site, choose GitHub Actions under
+            Settings → Pages, then run “Check desktop app and deploy Pages” on the default branch.
+            The site needs the built files from dist/.
+          </p>
+        </details>
+        <noscript>Enable JavaScript to open your local library.</noscript>
+      </section>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

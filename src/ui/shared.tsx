@@ -16,7 +16,7 @@ export const APP_NAME = 'Letterboxed Tinder'
 export const fmt = (n: number | null) => (n === null ? '—' : n.toFixed(1))
 export const signed = (n: number) => (n > 0 ? '+' : '') + n.toFixed(1)
 export const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e))
-export type Change = (fn: (s: Library) => Library) => Promise<boolean>
+export type Change = (fn: (s: Library) => Library, queue?: boolean) => Promise<boolean>
 export interface PageProps {
   s: Library
   change: Change
@@ -109,7 +109,7 @@ export function FilmCard({
   transient = false,
 }: {
   transient?: boolean
-  onMetadata?: (m: NonNullable<Film['metadata']>) => void
+  onMetadata?: (m: NonNullable<Film['metadata']>, confirmed: boolean) => void
   film: Film
   side: string
   settings: Settings
@@ -127,6 +127,7 @@ export function FilmCard({
         </div>
         {m?.poster ? (
           <img
+            key={m.poster}
             src={m.poster}
             alt=""
             loading="lazy"

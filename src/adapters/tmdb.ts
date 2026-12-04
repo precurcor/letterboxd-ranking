@@ -79,21 +79,27 @@ export function createTmdb(credential: string, request: typeof fetch = fetch): M
     search: (title, year) =>
       cached(JSON.stringify([title, year]), async () => {
         const data = z
-          .object({ results: z.array(movie) })
+          .object({
+            results: z.array(movie),
+            total_pages: z.number().int().nonnegative().optional(),
+          })
           .parse(
             await call('search/movie', {
               query: title,
               ...(year ? { primary_release_year: String(year) } : {}),
             }),
           )
-        return data.results.map((m) => ({
-          title: m.title,
-          year: Number(m.release_date?.slice(0, 4)) || null,
-          tmdb: String(m.id),
-          imdb: '',
-          uri: '',
-          poster: poster(m.poster_path),
-        }))
+        return {
+          complete: data.total_pages === 1,
+          matches: data.results.map((m) => ({
+            title: m.title,
+            year: Number(m.release_date?.slice(0, 4)) || null,
+            tmdb: String(m.id),
+            imdb: '',
+            uri: '',
+            poster: poster(m.poster_path),
+          })),
+        }
       }),
     details: (id) =>
       cached('id/' + id, async (): Promise<Metadata> => {

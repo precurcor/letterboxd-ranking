@@ -44,7 +44,7 @@ export default function App() {
     [msg, report] = useState(''),
     [busy, setBusy] = useState(false)
   const ref = useRef<Stored | null>(null),
-    writing = useRef(false)
+    writing = useRef<Promise<void> | null>(null)
   useEffect(() => {
     const route = () => {
       setPage(current())
@@ -67,9 +67,13 @@ export default function App() {
       })
       .catch((e) => report('Cannot open browser storage. ' + errorText(e)))
   }, [])
-  const change = useCallback<Change>(async (fn) => {
+  const change = useCallback<Change>(async (fn, queue = false) => {
+    while (queue && writing.current) await writing.current
     if (!ref.current || writing.current) return false
-    writing.current = true
+    let release!: () => void
+    writing.current = new Promise<void>((resolve) => {
+      release = resolve
+    })
     setBusy(true)
     try {
       const next = fn(ref.current.library)
@@ -83,7 +87,8 @@ export default function App() {
       report(errorText(e))
       return false
     } finally {
-      writing.current = false
+      writing.current = null
+      release()
       setBusy(false)
     }
   }, [])
