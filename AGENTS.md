@@ -1,0 +1,45 @@
+# AGENTS.md — Letterboxed Tinder
+
+## Mission and authoritative requirements
+
+Build and maintain a small, free, desktop-first Letterboxd companion that refines personal film ratings through comparisons and estimates ratings for newly watched films. Read `PROJECT_SPEC.md` in full before implementation. It defines the product, formulas, data semantics, phases, acceptance tests and exclusions. This file governs how to work. If a user explicitly changes requirements, follow the new instruction and update the specification where appropriate; otherwise do not silently change the product. Keep architecture simple and delivery practical for a one-to-two-day personal project.
+
+## Work efficiently and deliver functionality
+
+- Inspect the actual repository and environment first; do not assume it contains prior work. Preserve existing user changes. For an empty repo, scaffold once and proceed immediately to implementation.
+- Work in two large phases specified in PROJECT_SPEC.md. In phase 1 build a complete functional path (import, compare, undo, persist, rate new film, export). Test it before adding phase 2. Then proceed directly to phase 2 in the same task if budget permits, without waiting for approval. Complete coherent slices rather than scattering placeholders across pages.
+- Prefer simple, tested solutions to elaborate architecture. Use reasoning effort where correctness is hard: scoring, data loss, identity, normalization and export. Do not spend most of the task on planning, superficial polish, documentation churn or exhaustive alternatives. Keep explanations concise. If a blocker affects one optional feature, document it, provide a working fallback and continue on unrelated work. Never hide an actual failure.
+- Do not ask for routine choices already decided by PROJECT_SPEC.md; use sensible defaults for small implementation details. Stop for irreversible external actions, required credentials, destructive repository changes or genuine ambiguity that materially affects data integrity; continue independent tasks where possible. Never require a Letterboxd API approval or TMDB key to finish core functionality.
+- Maintain a short `IMPLEMENTATION_STATUS.md` or equivalent with completed features, checks run, blockers, next concrete steps and phase gate status. Update at meaningful checkpoints, not after every edit. If stopping, leave a runnable state and identify exactly what is missing. Do not claim tests, external import, deployment or feature completion without evidence.
+
+## Architecture and code conventions
+
+- React/TypeScript strict/Vite, npm, IndexedDB, simple CSS and static GitHub Pages. Keep dependencies minimal, maintained and compatible with available Node version. Commit the lockfile. Use existing conventions if compatible. Avoid server, auth, paid services, massive frameworks and broad refactors.
+- Keep domain math and matchmaking pure, testable, dependency-free from UI/storage/network. Keep CSV/ZIP, backup, persistence and TMDB behind separate adapters. Use normalized DTOs and typed import/export/sync capabilities so a future approved Letterboxd adapter can replace manual CSV without rewriting ranking logic. No placeholder OAuth flow or unauthorized API implementation.
+- Preserve separate original baseline, precise current Elo, projected star rating and comparison evidence. Only the display/export rounds stars. Never persist rounded stars as the sole ranking state. Use exact spec formulas, configurable K, score strength mappings, bounds, lock semantics and anchored new-film estimator. Preview and commit must use the same pure function. Inject RNG and clock where useful. Use immutable or explicit transactional changes, readable types and named constants.
+- Use concise modules, explicit naming, accessible semantic controls, keyboard focus, predictable state transitions, and responsive desktop layout. Do not add a design system, font picker, theme system or mobile gestures before desktop requirements are done. Default Letterboxd-inspired dark theme with original branding and clear unofficial label. Keep title configurable.
+- Avoid duplication, especially normalization/scoring formulas and CSV generation. Handle empty/error/loading cases. Never fake metadata, statistics, successful persistence, synchronization or confidence. Show unknowns honestly. Confidence is an information heuristic, not a certified probability.
+
+## Data integrity, privacy and security — non-negotiable
+
+- User ratings and import files remain in browser storage; no analytics, server uploads or real data in the repository, logs or fixtures. Use synthetic examples. Never commit secrets, API tokens, .env files or exports. Client-side build-time variables are public; never treat them as confidential. TMDB is optional and user-supplied; handle failures gracefully, attribute as required, keep credentials out of backup and log output.
+- No scraping, reverse-engineered Letterboxd endpoints, account automation or direct changes to the user's Letterboxd account. Future integration only after official permission. Do not ask user to share Letterboxd passwords.
+- Validate CSV, ZIP and backup inputs, reject unsafe archive expansion and invalid data, preserve identifiers and report ambiguous/duplicate records. Escape output safely. Never add diary/review fields to rating export. Only export new or changed projected ratings by default. Baseline must not change when downloading an export. Import replacement and backup restoration require explicit confirmation. Offer backup before discarding work.
+- Preserve locks and exclusion semantics, undo exact scores/counters/events atomically, prevent double votes and stale undo, and surface storage failures. Apply normalisation only on explicit confirmation and keep it reversible. New-film estimation must not mutate reference films. Fresh ratings import is authoritative only after confirmation.
+- External Letterboxd rating-only overwrite behavior is unverified. Implement official CSV schema and owner pilot-test instructions; do not assert it works on a real account until verified. If it fails, document and offer manual review links. No automatic diary modifications. Follow official documentation and scope limits.
+
+## Verification and deployment
+
+- Add tests alongside code. For each feature, write or update focused tests for expected and edge behavior. Use seeded tests for random matchmaking; verify numeric tolerance for floating point. All core algorithms must have independent unit tests and regression fixtures. See spec §11 for full matrix.
+- Provide scripts for typecheck, lint, tests and production build. Run `npm ci` (after lockfile exists), typecheck, lint, test and build before declaring completion; run browser smoke test if environment allows. Fix failures introduced by changes; document unrelated/preexisting failures with exact commands and output summaries. Do not bypass tests or weaken assertions to get a green build.
+- Test end-to-end on synthetic CSV/ZIP and backup data, with no TMDB key. Verify reload persistence, undo, locks, filters, slider endpoints, new-film reference immutability, normalisation, changed-only export and reimport replacement. Check desktop keyboard interaction and common screen widths. Document unexecuted manual tests honestly.
+- Set up GitHub Pages-compatible asset paths and navigation; provide Actions workflow and README for Pages settings, local setup, usage, pilot import, backups, TMDB credentials and privacy. Do not claim remote deployment unless actually verified. Do not enable paid services or change repository settings without authorization. Use current official docs for changing external APIs and deployment. If network/install is blocked, report it and distinguish static checks from executed tests.
+- Keep git history/review clean: do not force-push, delete user files, alter unrelated settings or overwrite user changes. Commit coherent changes if environment permits; otherwise leave a reviewable diff. Do not merge or publish to a live branch unless authorized by user/environment. No unnecessary generated build artefacts in git. Keep source files, fixtures and docs reviewable.
+
+## Code review rules
+
+Prioritize data loss, incorrect identity matching, wrong score deltas, broken undo/locks, hidden rounding, false confidence, unsafe imports, leaked secrets, incorrect export fields and missing regressions over style nits. Verify the baseline/current/export distinction and the two independent rating workflows. Flag discrepancies with PROJECT_SPEC.md. Do not expand scope just because an optional feature seems useful.
+
+## End-of-task report
+
+State phase status; what works; exact validation commands and results; remaining blockers (including live Letterboxd pilot and Pages settings if not verified); and practical next steps. Report concrete files/changes and how to run locally. No long recap of the spec. If time or usage is limited, finish the highest-priority functioning slice, save progress, and specify the next implementation action.
