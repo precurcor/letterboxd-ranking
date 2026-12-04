@@ -34,6 +34,8 @@ test('ZIP → compare → undo → reload → anchored estimate → changed CSV 
   await page.keyboard.press('u')
   await expect.poll(async () => (await state(page)).votes.length).toBe(0)
   expect((await state(page)).films).toEqual(before.films)
+  await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Equal', exact: true })).toBeEnabled()
   await page.keyboard.press('e')
   await expect.poll(async () => (await state(page)).votes.length).toBe(1)
   const voted = await state(page)

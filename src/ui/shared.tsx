@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Film as FilmIcon,
   Info,
@@ -220,7 +220,7 @@ export function Decisions({
   const latest = useRef({ settings, act, skip, undo, busy, x })
   latest.current = { settings, act, skip, undo, busy, x }
   const range = useRef<HTMLInputElement>(null)
-  useEffect(() => {
+  useLayoutEffect(() => {
     function key(e: KeyboardEvent) {
       const { settings, act, skip, undo, busy, x } = latest.current,
         target = e.target as HTMLElement
