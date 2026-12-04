@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env*
+*.tsbuildinfo
+test-results/
+playwright-report/
+*.zip
+*.csv
+!tests/fixtures/*.csv
+*.backup.json
