@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { noFilters } from '../domain/filters'
 import { checkIdentity } from '../domain/identity'
 import { bins, bounded } from '../domain/elo'
-import { matchModes, type Library } from '../domain/types'
+import { dashboardMetrics, matchModes, type Library } from '../domain/types'
 const n = z.number().finite(),
   integer = n.int().nonnegative(),
   id = z.string().min(1),
@@ -40,12 +40,18 @@ const film = identity.safeExtend({
   locked: bool,
   excluded: bool,
   metadata: meta.nullable(),
+  posterOverride: z
+    .object({ tmdb: z.string().regex(/^[1-9]\d*$/), poster: meta.shape.poster.min(1) })
+    .optional(),
+  removed: z.object({ previousElo: n.nullable(), reviewed: bool.optional() }).optional(),
 })
 const bounds = z
   .tuple([star, star])
   .refine((v) => v[0] <= v[1])
   .nullable()
 const settings = z.object({
+  dashboardView: z.enum(['List', 'Grid']).default('List'),
+  dashboardMetric: z.enum(dashboardMetrics).default('Rating change'),
   k: n.int().min(8).max(256).multipleOf(8),
   mode: z.enum(['Three buttons', 'Five buttons', 'Slider']),
   match: z.enum(matchModes),
@@ -145,7 +151,11 @@ export function validateLibrary(value: unknown): Library {
   valid(ids.size === s.films.length)
   for (const f of s.films) {
     valid(f.elo === null || f.elo === bounded(f.elo, s.settings.bounds))
-    valid(f.baseline === null || f.elo !== null)
+    valid(
+      f.removed
+        ? f.elo === null && !f.locked && (f.baseline === null || f.removed.previousElo !== null)
+        : f.baseline === null || f.elo !== null,
+    )
     valid(!f.metadata || !f.tmdb || f.tmdb === String(f.metadata.id))
   }
   const ref = (i: string) => valid(ids.has(i))

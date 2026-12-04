@@ -1,5 +1,6 @@
 import { tmdb } from '../adapters/tmdb'
-import { MetadataTools } from './Metadata'
+import { posterFor } from '../application/posters'
+import { MetadataTools, PosterCorrection } from './Metadata'
 import { useMemo, useState } from 'react'
 import { Search, Film as FilmIcon } from 'lucide-react'
 import { editFilm, titleOf } from '../application/library'
@@ -12,7 +13,8 @@ export default function LibraryPage(props: PageProps) {
     [sort, setSort] = useState('Title'),
     [limit, setLimit] = useState(100)
   const stats = useMemo(() => tracks(s.votes), [s.votes])
-  const films = s.films
+  const collection = s.films.filter((f) => !f.removed)
+  const films = collection
     .filter((f) => titleOf(f).toLowerCase().includes(query.toLowerCase()))
     .sort((a, b) => {
       switch (sort) {
@@ -33,8 +35,8 @@ export default function LibraryPage(props: PageProps) {
   return (
     <>
       <Heading title="Film library" action={<UndoButton {...props} />}>
-        {s.films.length} films in your collection
-        {!tmdb() && s.films.length > 0 && (
+        {collection.length} films in your collection
+        {!tmdb() && collection.length > 0 && (
           <>
             {' '}
             · <a href="#settings">Enable TMDB posters</a>
@@ -60,7 +62,7 @@ export default function LibraryPage(props: PageProps) {
         </select>
       </div>
       {!films.length ? (
-        <Empty title={s.films.length ? 'No matching films' : 'Your library is empty'}>
+        <Empty title={collection.length ? 'No matching films' : 'Your library is empty'}>
           <a href="#files">Import a collection →</a>
         </Empty>
       ) : (
@@ -80,10 +82,10 @@ export default function LibraryPage(props: PageProps) {
                     <div className="library-film">
                       <span className="library-poster">
                         <FilmIcon size={16} />
-                        {f.metadata?.poster && (
+                        {posterFor(f) && (
                           <img
-                            key={f.metadata.poster}
-                            src={f.metadata.poster}
+                            key={posterFor(f)}
+                            src={posterFor(f)}
                             alt=""
                             loading="lazy"
                             onError={(e) => {
@@ -137,6 +139,7 @@ export default function LibraryPage(props: PageProps) {
                               Reset to original
                             </button>
                           )}
+                          <PosterCorrection film={f} />
                         </details>
                         <MetadataTools film={f} />
                       </div>

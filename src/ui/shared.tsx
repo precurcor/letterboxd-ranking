@@ -8,7 +8,8 @@ import {
   Equal,
   SkipForward,
 } from 'lucide-react'
-import { MetadataTools } from './Metadata'
+import { posterFor } from '../application/posters'
+import { MetadataTools, PosterCorrection } from './Metadata'
 import { stars, slider, bins } from '../domain/elo'
 import type { Film, Library, Outcome, Settings } from '../domain/types'
 import { titleOf, undo } from '../application/library'
@@ -107,7 +108,9 @@ export function FilmCard({
   choose,
   onMetadata,
   transient = false,
+  onRemove,
 }: {
+  onRemove?: () => void
   transient?: boolean
   onMetadata?: (m: NonNullable<Film['metadata']>, confirmed: boolean) => void
   film: Film
@@ -118,6 +121,7 @@ export function FilmCard({
   const [info, setInfo] = useState(false)
   const [temporary, setTemporary] = useState<Film['metadata']>(null)
   const m = film.metadata ?? temporary
+  const artwork = posterFor(film) || m?.poster
   return (
     <article className="film-card">
       <div className="poster">
@@ -125,10 +129,10 @@ export function FilmCard({
           <FilmIcon size={34} />
           <span>{titleOf(film)}</span>
         </div>
-        {m?.poster ? (
+        {artwork ? (
           <img
-            key={m.poster}
-            src={m.poster}
+            key={artwork}
+            src={artwork}
             alt=""
             loading="lazy"
             onError={(e) => {
@@ -187,6 +191,22 @@ export function FilmCard({
         {film.year ?? 'Year unknown'}
         {film.locked ? ' · Locked anchor' : ''}
       </p>
+      {onRemove && (
+        <button
+          type="button"
+          className="remove-film"
+          disabled={film.locked}
+          title={
+            film.locked
+              ? 'Unlock in Library first'
+              : 'Remove locally and add to the Letterboxd checklist'
+          }
+          aria-label={'Remove ' + titleOf(film) + ' from ratings'}
+          onClick={onRemove}
+        >
+          Remove from ratings
+        </button>
+      )}
       {settings.original && <small>Original {fmt(film.baseline)} ★ </small>}
       {settings.current && (
         <small>Current {film.elo === null ? '—' : fmt(stars(film.elo))} ★ </small>
@@ -197,6 +217,7 @@ export function FilmCard({
         immediate
         onFound={onMetadata ?? (transient ? setTemporary : undefined)}
       />
+      {!transient && <PosterCorrection film={film} />}
     </article>
   )
 }

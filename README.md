@@ -43,6 +43,14 @@ Shortcuts respect text entry and native controls. Clicking a poster selects a fi
 - **Normalisation** previews imported, current, requested and achieved histograms. Set a peak and spread, inspect movements, lock conflicts and split ties, then confirm. Enabling the same fixed target again preserves the result. Reopening an automatic preview can recalculate spread from the reshaped library. Undo restores the exact pre-operation scores.
 - **Statistics** shows coverage, distinct opponents, session totals, score movement, ranked films and film histories. The uncertainty indicator describes information from recorded comparisons. Repeated comparisons with a single opponent give limited coverage.
 
+## Browsing and removing films
+
+On the Dashboard, choose **List** or **Grid**. The **Show** menu switches between comparison count, current stars and the signed change from the imported half-star rating. Search covers the entire collection. Larger collections have 48 films per page. Both display preferences survive reload.
+
+Choose **Remove from ratings** under either comparison poster, or find the film under **Settings → Remove a film from ratings**. This immediately removes it from the local collection, regular matchups, estimator references and rating exports. Comparisons already recorded stay in history. Undo the action in Compare, or choose **Restore locally** in Settings to recover the precise rating. Unlock a locked film in Library first.
+
+**To clear the film on Letterboxd**, open its link in **Import / Export → Letterboxd removal checklist**, clear the star rating, then clear Watched. Review any diary entries separately and tick the local checklist when finished. Letterboxd’s importer marks films watched and has no deletion field. A CSV cannot perform these steps. A fresh ratings import keeps your removal checklist by default. Its preview lets you clear the checklist explicitly. [Official import guide](https://letterboxd.com/about/importing-data/)
+
 ## Import and export limits
 
 The ZIP reader looks for ratings.csv and optionally watched.csv, including nested paths. It skips unrelated files. Input limits are 25 MB per file, 100 MB expanded per archive, 10,000 archive entries and 50,000 CSV rows. Titles may contain Unicode, commas, quotes and newlines. Import reports skipped rows and blocks conflicting identities. Review title/year matching, particularly for remakes. Shortened Letterboxd links remain opaque.
@@ -68,7 +76,11 @@ Spreadsheet-sensitive title-only rows need an exact identifier before export. On
 
 Obtain a personal API read access token in your TMDB account and enter it in Settings. A v3 API key also works. Credentials stay in this tab’s memory and clear on reload. They are excluded from backups. Bearer tokens travel in the authorization header. Legacy v3 keys use TMDB’s documented query parameter. [TMDB authentication](https://developer.themoviedb.org/docs/authentication-application)
 
-Film titles, years or IDs go to TMDB only for metadata, and poster images load from its CDN. Use **Settings → Use credential → Test poster connection** to check authentication and image delivery with a public film. Visible library rows and comparison cards load posters automatically. Films with a TMDB ID use it directly. An imported title without an ID can use an artwork match when the full search returns one film with the same title and release year. This keeps the imported export identifiers intact. If TMDB returns multiple candidates, use the film’s result selector to confirm its identity. Cached metadata survives reload. Re-enter the session credential to look up additional films. The provider limits concurrent requests, caches results and briefly caches failures. Missing credentials, offline requests or missing posters leave the rating tools available. Saved text metadata works from IndexedDB. Downloaded posters and offline app startup depend on browser cache.
+Visible dashboard films, library rows and comparison cards load artwork from TMDB. The lookup uses a TMDB or IMDb ID when available. Otherwise it checks release year and title, including original and alternative titles. It retries a broader search for missing titles and leaves ambiguous matches for you to review. Automatic artwork choices preserve the CSV identifiers. Film titles, years or IDs go to TMDB and the images load from its CDN. Use **Settings → Test poster connection** to check both with a public film.
+
+For a missing or incorrect poster, enable TMDB, then choose **Set exact poster** under a comparison card or inside the film’s Library details. Open the original Letterboxd film link, follow its TMDB link and paste that movie URL or numeric ID. The correction applies to the artwork and survives reloads and backups. Letterboxd sources its film posters from TMDB. The app uses the exported Letterboxd link for identification and opens it only when you click. [Letterboxd film data](https://letterboxd.com/about/film-data/) · [TMDB lookup methods](https://developer.themoviedb.org/docs/finding-data)
+
+Re-enter the session credential after a reload to fetch additional films. Saved metadata and poster URLs persist in IndexedDB. Offline image availability depends on the browser cache. Missing credentials or posters leave all rating controls available.
 
 This product uses the TMDB API but is not endorsed or certified by TMDB. The application is independent, unofficial and non-commercial. [TMDB attribution](https://developer.themoviedb.org/docs/faq)
 

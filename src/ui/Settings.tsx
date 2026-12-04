@@ -1,3 +1,4 @@
+import { RemoveFilmSettings } from './Removals'
 import { useState } from 'react'
 import { applyScores, boundsPreview } from '../application/library'
 import { setCredential, tmdb } from '../adapters/tmdb'
@@ -129,6 +130,7 @@ export default function SettingsPage(props: PageProps) {
           ))}
         </div>
       </section>
+      <RemoveFilmSettings {...props} />
       <section className="panel">
         <h2>Hard Elo bounds</h2>
         <label className="check">

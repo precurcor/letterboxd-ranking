@@ -3,7 +3,7 @@ import MatchFilters from './Filters'
 import { predicate } from '../domain/filters'
 import { contentAvailable } from '../domain/match'
 import { useEffect, useMemo, useState } from 'react'
-import { advance, undo, vote } from '../application/library'
+import { advance, setRemoved, titleOf, undo, vote } from '../application/library'
 import { project, slider } from '../domain/elo'
 import { Decisions, Empty, FilmCard, Heading, signed, UndoButton, type PageProps } from './shared'
 export const session = crypto.randomUUID()
@@ -23,6 +23,12 @@ export default function Compare(props: PageProps) {
     [a, b] = pair ? pair.map((id) => s.films.find((f) => f.id === id)) : []
   const act = (o: ReturnType<typeof slider>) => {
     if (pair) void change((st) => vote(st, pair, o, session))
+  }
+  async function remove(f: typeof a) {
+    if (f && (await change((st) => setRemoved(st, f.id, true), true)))
+      props.report(
+        titleOf(f) + ' removed locally. Review the Letterboxd checklist in Import / Export.',
+      )
   }
   return (
     <>
@@ -52,6 +58,7 @@ export default function Compare(props: PageProps) {
             <FilmCard
               key={a.id}
               film={a}
+              onRemove={() => void remove(a)}
               side="Left"
               settings={s.settings}
               choose={s.settings.mode === 'Three buttons' ? () => act(slider(-0.5)) : undefined}
@@ -60,6 +67,7 @@ export default function Compare(props: PageProps) {
             <FilmCard
               key={b.id}
               film={b}
+              onRemove={() => void remove(b)}
               side="Right"
               settings={s.settings}
               choose={s.settings.mode === 'Three buttons' ? () => act(slider(0.5)) : undefined}

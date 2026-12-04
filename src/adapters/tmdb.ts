@@ -5,6 +5,7 @@ import { z } from 'zod'
 const movie = z.object({
   id: z.number().int().positive(),
   title: z.string(),
+  original_title: z.string().optional(),
   release_date: z.string().optional(),
   poster_path: z.string().nullable().optional(),
 })
@@ -19,6 +20,17 @@ function poster(path: string | null | undefined) {
   return path && /^\/[\w-]+\.(jpg|png|webp)$/.test(path)
     ? 'https://image.tmdb.org/t/p/w500' + path
     : ''
+}
+function toMatch(m: z.infer<typeof movie>) {
+  return {
+    title: m.title,
+    originalTitle: m.original_title ?? m.title,
+    year: Number(m.release_date?.slice(0, 4)) || null,
+    tmdb: String(m.id),
+    imdb: '',
+    uri: '',
+    poster: poster(m.poster_path),
+  }
 }
 export function createTmdb(credential: string, request: typeof fetch = fetch): MetadataProvider {
   let active = 0,
@@ -90,16 +102,25 @@ export function createTmdb(credential: string, request: typeof fetch = fetch): M
             }),
           )
         return {
-          complete: data.total_pages === 1,
-          matches: data.results.map((m) => ({
-            title: m.title,
-            year: Number(m.release_date?.slice(0, 4)) || null,
-            tmdb: String(m.id),
-            imdb: '',
-            uri: '',
-            poster: poster(m.poster_path),
-          })),
+          complete: data.total_pages === 1 || (data.total_pages === 0 && !data.results.length),
+          matches: data.results.map(toMatch),
         }
+      }),
+    alternativeTitles: (id) =>
+      cached('titles/' + id, async () => {
+        if (!/^[1-9]\d*$/.test(id)) throw Error('Invalid TMDB ID.')
+        const data = z
+          .object({ titles: z.array(z.object({ title: z.string() })) })
+          .parse(await call('movie/' + id + '/alternative_titles'))
+        return data.titles.map((t) => t.title)
+      }),
+    findImdb: (id) =>
+      cached('imdb/' + id, async () => {
+        if (!/^tt\d{7,}$/.test(id)) throw Error('Invalid IMDb title ID.')
+        const data = z
+          .object({ movie_results: z.array(movie) })
+          .parse(await call('find/' + id, { external_source: 'imdb_id' }))
+        return data.movie_results.length === 1 ? toMatch(data.movie_results[0]) : null
       }),
     details: (id) =>
       cached('id/' + id, async (): Promise<Metadata> => {

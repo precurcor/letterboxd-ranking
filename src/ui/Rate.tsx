@@ -1,9 +1,9 @@
 import IdentityForm from './IdentityForm'
 import { useState } from 'react'
 import { IdentityIndex, checkIdentity } from '../domain/identity'
-import { fit, nextAnchor, startDraft } from '../domain/estimator'
+import { fit, startDraft } from '../domain/estimator'
 import { stars, slider } from '../domain/elo'
-import { titleOf, acceptDraft, draftVote, newFilm } from '../application/library'
+import { titleOf, availableAnchor, acceptDraft, draftVote, newFilm } from '../application/library'
 import { Decisions, Heading, StarSelect, FilmCard, fmt, signed, type PageProps } from './shared'
 import type { Identity } from '../domain/types'
 const blank: Identity = { title: '', year: null, uri: '', tmdb: '', imdb: '' }
@@ -41,11 +41,13 @@ export default function Rate({ s, change, busy, report }: PageProps) {
             From your library
             <select value={id} onChange={(e) => setId(e.target.value)}>
               <option value="">Enter a film manually</option>
-              {s.films.map((f) => (
-                <option key={f.id} value={f.id}>
-                  {titleOf(f)} {f.year} · {f.elo === null ? 'Unrated' : 'Rated'}
-                </option>
-              ))}
+              {s.films
+                .filter((f) => !f.removed)
+                .map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {titleOf(f)} {f.year} · {f.elo === null ? 'Unrated' : 'Rated'}
+                  </option>
+                ))}
             </select>
           </label>
           {!id && <IdentityForm entry={entry} setEntry={setEntry} />}
@@ -59,7 +61,7 @@ export default function Rate({ s, change, busy, report }: PageProps) {
         </section>
       </>
     )
-  const anchor = nextAnchor(d),
+  const anchor = availableAnchor(s),
     reference = s.films.find((f) => f.id === anchor?.id),
     est = fit(d, s.settings.bounds),
     left = d.seen.length % 2 === 0
@@ -68,7 +70,7 @@ export default function Rate({ s, change, busy, report }: PageProps) {
     elo: est.rating,
     metadata: d.metadata ?? null,
   }
-  const cards = reference ? [candidate, { ...reference, elo: anchor.elo }] : []
+  const cards = reference && anchor ? [candidate, { ...reference, elo: anchor.elo }] : []
   if (!left) cards.reverse()
   const submit = (o: ReturnType<typeof slider> | null) => {
     setOverride(null)
@@ -147,7 +149,7 @@ export default function Rate({ s, change, busy, report }: PageProps) {
           {d.evidence.length ? 'Suggested rating' : 'Prior only'} · {fmt(stars(est.rating))} ★ ·{' '}
           {d.evidence.length} comparisons · {est.distinct} distinct references
         </p>
-        {d.anchors.length ? (
+        {anchor || d.evidence.length ? (
           <p>
             Approximate evidence range (±1 SE): {fmt(stars(est.rating - est.se))}–
             {fmt(stars(est.rating + est.se))} ★.{' '}
@@ -162,13 +164,13 @@ export default function Rate({ s, change, busy, report }: PageProps) {
         <div className="toolbar">
           <StarSelect
             label="Accepted rating"
-            value={override ?? (d.anchors.length ? stars(est.rating) : null)}
-            blank={!d.anchors.length}
+            value={override ?? (anchor || d.evidence.length ? stars(est.rating) : null)}
+            blank={!anchor && !d.evidence.length}
             onChange={setOverride}
           />
           <button
             className="primary"
-            disabled={busy || (!d.anchors.length && override === null)}
+            disabled={busy || (!anchor && !d.evidence.length && override === null)}
             onClick={async () => {
               if (await change((st) => acceptDraft(st, override ?? stars(est.rating)))) {
                 setOverride(null)

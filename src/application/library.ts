@@ -29,7 +29,7 @@ export const newFilm = (r: RatingRow, id = crypto.randomUUID() as string): Film 
   excluded: false,
   metadata: null,
 })
-export function importLibrary(state: Library, p: ImportPreview) {
+export function importLibrary(state: Library, p: ImportPreview, keepRemovals = true) {
   if (p.conflicts || !p.rows.length)
     throw Error('Resolve conflicts and supply at least one valid film.')
   if (p.watchedOnly) {
@@ -45,7 +45,7 @@ export function importLibrary(state: Library, p: ImportPreview) {
     return { ...state, films }
   }
   const cache = new Map<string, Film>()
-  for (const f of state.films.filter((f) => f.metadata))
+  for (const f of state.films.filter((f) => f.metadata || f.posterOverride))
     for (const k of [uriKey(f.uri), f.tmdb && 't' + f.tmdb, f.imdb && 'i' + f.imdb])
       if (k) cache.set(k, f)
   const films = p.rows.map((r) => {
@@ -53,6 +53,13 @@ export function importLibrary(state: Library, p: ImportPreview) {
     const prior = [uriKey(f.uri), f.tmdb && 't' + f.tmdb, f.imdb && 'i' + f.imdb]
       .map((k) => cache.get(k))
       .find(Boolean)
+    if (
+      prior?.posterOverride &&
+      (!f.uri || !prior.uri || uriKey(f.uri) === uriKey(prior.uri)) &&
+      (!f.tmdb || !prior.tmdb || f.tmdb === prior.tmdb) &&
+      (!f.imdb || !prior.imdb || f.imdb === prior.imdb)
+    )
+      f.posterOverride = prior.posterOverride
     if (
       prior?.metadata &&
       (!f.tmdb || f.tmdb === String(prior.metadata.id)) &&
@@ -64,6 +71,23 @@ export function importLibrary(state: Library, p: ImportPreview) {
     if (f.elo !== null) f.elo = bounded(f.elo, state.settings.bounds)
     return f
   })
+  if (keepRemovals) {
+    const removed = state.films.filter((f) => f.removed)
+    const index = new IdentityIndex(removed)
+    const retained = new Set<string>()
+    for (const f of films) {
+      const old = index.find(f)
+      if (!old?.removed) continue
+      if (retained.has(old.id))
+        throw Error('Multiple import rows match a local removal. Check the film identifiers.')
+      retained.add(old.id)
+      f.removed = { ...old.removed, previousElo: old.removed.previousElo ?? f.elo }
+      f.elo = null
+      f.excluded = old.excluded
+      if (old.posterOverride) f.posterOverride = old.posterOverride
+    }
+    films.push(...removed.filter((f) => !retained.has(f.id)))
+  }
   return { ...empty(), films, settings: state.settings }
 }
 export function checkpoint(
@@ -98,7 +122,12 @@ export function undo(s: Library): Library {
       ...s.filters,
       subset: s.filters.subset.filter((id) => !saved.has(id) || saved.get(id)),
     },
-    films: s.films.flatMap((f) => (saved.has(f.id) ? (saved.get(f.id) ?? []) : f)),
+    films: s.films.flatMap((f) => {
+      if (!saved.has(f.id)) return f
+      const before = saved.get(f.id)
+      if (!before) return []
+      return f.posterOverride ? { ...before, posterOverride: f.posterOverride } : before
+    }),
     votes: s.votes.slice(0, u.votes),
     adjustments: s.adjustments.slice(0, u.adjustments),
     estimates: s.estimates.slice(0, u.estimates),
@@ -164,7 +193,7 @@ export function editFilm(
   label: string,
 ) {
   const film = s.films.find((f) => f.id === id)
-  if (!film) throw Error('Film unavailable.')
+  if (!film || film.removed) throw Error('Film unavailable.')
   if (patch.elo !== undefined && film.locked) throw Error('Unlock before editing.')
   if (patch.elo != null && bounded(patch.elo, s.settings.bounds) !== patch.elo)
     throw Error('Rating is outside enabled bounds.')
@@ -186,10 +215,42 @@ export function editFilm(
     label,
   )
 }
+export function setRemoved(s: Library, id: string, remove: boolean): Library {
+  const film = s.films.find((f) => f.id === id)
+  if (!film || !!film.removed === remove) return s
+  if (film.locked) throw Error('Unlock this film in the library before removing it.')
+  if (remove && s.draft?.existing === id)
+    throw Error('Finish or cancel the estimate for this film first.')
+  const replacement = { ...film }
+  if (remove) {
+    replacement.removed = { previousElo: film.elo }
+    replacement.elo = null
+  } else {
+    const previous = film.removed!.previousElo
+    if (previous !== null && bounded(previous, s.settings.bounds) !== previous)
+      throw Error('Widen the rating bounds to restore the exact previous score.')
+    replacement.elo = previous
+    delete replacement.removed
+  }
+  return checkpoint(
+    s,
+    {
+      ...s,
+      films: s.films.map((f) => (f.id === id ? replacement : f)),
+      pair: s.pair?.includes(id) ? null : s.pair,
+    },
+    [id],
+    remove ? 'film removal' : 'film restoration',
+  )
+}
+export function availableAnchor(s: Library) {
+  if (!s.draft) return undefined
+  return nextAnchor(s.draft, new Set(s.films.filter((f) => f.removed).map((f) => f.id)))
+}
 export function draftVote(s: Library, outcome: Outcome | null): Library {
   const d = s.draft
   if (!d) throw Error('No active estimate.')
-  const anchor = nextAnchor(d)
+  const anchor = availableAnchor(s)
   if (!anchor) throw Error('No eligible reference films.')
   const left = d.seen.length % 2 === 0
   return {
@@ -208,6 +269,7 @@ export function acceptDraft(s: Library, choice: number): Library {
   if (!d) throw Error('No active estimate.')
   if (!bins.includes(choice)) throw Error('Choose a valid half-star rating.')
   const existing = d.existing ? s.films.find((f) => f.id === d.existing) : undefined
+  if (existing?.removed) throw Error('Restore this film in Settings first.')
   if (existing?.locked) throw Error('Unlock before accepting.')
   if (!existing && new IdentityIndex(s.films).find(d.film))
     throw Error('This film already exists. Start a new estimate for it.')

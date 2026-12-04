@@ -2,10 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ArrowLeftRight,
   ChartNoAxesColumn,
-  ChevronRight,
   Clapperboard,
   Database,
-  Film,
   FolderInput,
   LayoutDashboard,
   LibraryBig,
@@ -110,40 +108,28 @@ export default function App() {
   )
   return (
     <div className="shell">
-      <aside className={'sidebar ' + (open ? 'expanded' : '')}>
-        <a className="brand" href="#dashboard">
-          <img src="./mark.svg" alt="" />
-          <span>
-            {APP_NAME.split(' ')[0]} <em>{APP_NAME.split(' ').slice(1).join(' ')}</em>
-          </span>
-        </a>
-        <nav>
-          <div className="nav-group">Workspace</div>
-          {[0, 1, 2, 3].map(nav)}
-          <div className="nav-group">Collection tools</div>
-          {[4, 5, 6, 7].map(nav)}
-        </nav>
-        <div className="side-footer">
-          <Film size={18} />
-          <span>
-            Unofficial companion<small>Independent · Non-commercial</small>
-          </span>
-        </div>
-      </aside>
-      <div className="main">
-        <div className="topbar">
-          <button className="menu" aria-label="Toggle navigation" onClick={() => setOpen(!open)}>
+      <header className="masthead">
+        <div className="masthead-inner">
+          <a className="brand" href="#dashboard">
+            <img src="./mark.svg" alt="" />
+            <span>{APP_NAME}</span>
+          </a>
+          <span className="companion">Unofficial companion</span>
+          <button
+            className="menu"
+            aria-label="Toggle navigation"
+            aria-controls="workspace-nav"
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+          >
             <Menu size={18} />
           </button>
-          <Film size={15} />
-          <span>Workspace</span>
-          <ChevronRight size={13} />
-          <b>{page.label}</b>
-          <span className="local">
-            <i />
-            Local workspace
-          </span>
         </div>
+        <nav id="workspace-nav" className={open ? 'expanded' : ''} aria-label="Workspace">
+          {pages.map((_, i) => nav(i))}
+        </nav>
+      </header>
+      <div className="main">
         <main tabIndex={-1}>
           {msg && (
             <div role="status" className="notice">
@@ -163,7 +149,7 @@ export default function App() {
                     : 'Opening local library…'}
                 </section>
               ) : page.id === 'dashboard' ? (
-                <Dashboard s={s} />
+                <Dashboard {...props} />
               ) : page.id === 'files' ? (
                 <Files {...props} />
               ) : page.id === 'compare' ? (

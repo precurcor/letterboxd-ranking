@@ -13,10 +13,10 @@ export interface RatingImportSource {
 export interface RatingExportTarget {
   encode(rows: RatingRow[]): string[]
 }
+export type MovieMatch = Identity & { poster: string; originalTitle: string }
 export interface MetadataProvider {
-  search(
-    title: string,
-    year: number | null,
-  ): Promise<{ matches: (Identity & { poster: string })[]; complete: boolean }>
+  search(title: string, year: number | null): Promise<{ matches: MovieMatch[]; complete: boolean }>
+  alternativeTitles(id: string): Promise<string[]>
+  findImdb(id: string): Promise<MovieMatch | null>
   details(id: string): Promise<Metadata>
 }

@@ -257,3 +257,143 @@ test('ordinary Letterboxd titles get visible posters, persist offline and keep e
   await go(page, 'Library')
   await expect(page.locator('.library-poster img')).toHaveCount(2)
 })
+
+test('dashboard views, film removal checklist, restoration and view preferences survive reload', async ({
+  page,
+}) => {
+  await load(page)
+  await go(page, 'Compare films')
+  await expect(page.getByRole('button', { name: 'Equal', exact: true })).toBeVisible()
+  const prior = await state(page)
+  const film = prior.films.find((f) => f.id === prior.pair![0])!
+  await page
+    .getByRole('button', { name: 'Remove ' + film.title + ' from ratings', exact: true })
+    .click()
+  await expect(page.getByRole('button', { name: 'Undo film removal' })).toBeEnabled()
+  await expect(page.getByRole('heading', { name: film.title, exact: true })).toHaveCount(0)
+  await go(page, 'Import / Export')
+  const check = page.getByRole('checkbox', { name: 'Reviewed ' + film.title, exact: false })
+  await check.click()
+  await expect(check).toBeChecked()
+  await go(page, 'Dashboard')
+  await page.getByRole('button', { name: 'Grid', exact: true }).click()
+  await page.getByRole('combobox', { name: 'Show', exact: true }).selectOption('Comparisons')
+  await expect(page.locator('.poster-grid li').first()).toContainText('0 comparisons')
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Grid', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await expect(page.locator('.poster-grid li')).toHaveCount(prior.films.length - 1)
+  await expect(page.locator('.poster-grid').getByText('0 comparisons')).toHaveCount(
+    prior.films.length - 1,
+  )
+  await page.getByRole('button', { name: 'List', exact: true }).click()
+  await expect(page.locator('.poster-list li')).toHaveCount(prior.films.length - 1)
+  await go(page, 'Settings')
+  await expect(check).toBeChecked()
+  await page.getByRole('button', { name: 'Restore locally' }).click()
+  await expect.poll(async () => (await state(page)).films).toEqual(prior.films)
+  await page.getByLabel('Find film to remove').fill(film.title)
+  await page.getByLabel('Film to remove', { exact: true }).selectOption(film.id)
+  await page.getByRole('button', { name: 'Remove from ratings', exact: true }).click()
+  await expect(check).toBeVisible()
+})
+
+test('an exact TMDB link corrects a cached poster and the grid uses it after reload', async ({
+  page,
+}) => {
+  await load(page)
+  await page.route('https://api.themoviedb.org/3/**', (route) => {
+    const url = new URL(route.request().url())
+    if (url.pathname.endsWith('/search/movie'))
+      return route.fulfill({
+        json: {
+          total_pages: 1,
+          results: [
+            {
+              id: 12,
+              title: url.searchParams.get('query'),
+              release_date: url.searchParams.get('primary_release_year') + '-01-01',
+            },
+          ],
+        },
+      })
+    const id = Number(url.pathname.split('/').at(-1))
+    return route.fulfill({
+      json: {
+        id,
+        title: 'Synthetic',
+        genres: [],
+        runtime: 90,
+        credits: { crew: [], cast: [] },
+        poster_path: '/poster' + id + '.jpg',
+      },
+    })
+  })
+  await page.route('https://image.tmdb.org/**', (route) =>
+    route.fulfill({
+      contentType: 'image/png',
+      body: Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Zl4kAAAAASUVORK5CYII=',
+        'base64',
+      ),
+    }),
+  )
+  await go(page, 'Settings')
+  await page.getByLabel('API read access token or v3 key').fill('synthetic-correction-test')
+  await page.getByRole('button', { name: 'Use credential' }).click()
+  await go(page, 'Compare films')
+  const card = page.locator('.film-card').first()
+  await expect(card.locator('.poster img')).toHaveAttribute('src', /poster12.jpg$/)
+  const title = await card.getByRole('heading').innerText()
+  await card.getByRole('button', { name: 'Set exact poster' }).click()
+  await card
+    .getByLabel('TMDB movie URL or ID')
+    .fill('https://www.themoviedb.org/movie/42-synthetic')
+  await card.getByRole('button', { name: 'Use this poster' }).click()
+  await expect(card.locator('.poster img')).toHaveAttribute('src', /poster42.jpg$/)
+  await go(page, 'Dashboard')
+  await page.getByRole('button', { name: 'Grid', exact: true }).click()
+  await expect(page.locator('.poster-grid')).toBeVisible()
+  await page.reload()
+  const tile = page.locator('.poster-grid li').filter({ hasText: title })
+  await expect(tile.locator('img')).toHaveAttribute('src', /poster42.jpg$/)
+  expect((await state(page)).films.find((f) => f.title === title)!.tmdb).toBe('')
+})
+
+test('the grid reaches the full catalogue and distinguishes rating change from comparison count', async ({
+  page,
+}) => {
+  await page.goto('./#files')
+  const lines = Array.from(
+    { length: 55 },
+    (_, i) => 'Film ' + String(i + 1).padStart(2, '0') + ',2001,3',
+  )
+  await page
+    .getByLabel('Choose ZIP or CSV')
+    .setInputFiles({
+      name: 'ratings.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(['Name,Year,Rating', ...lines].join('\n')),
+    })
+  await page.getByRole('button', { name: 'Confirm ratings import' }).click()
+  await expect(page.getByRole('status')).toContainText('Collection imported')
+  await go(page, 'Library')
+  await page.getByLabel('Rating for Film 55').selectOption('4')
+  await expect
+    .poll(async () => (await state(page)).films.find((f) => f.title === 'Film 55')?.elo)
+    .toBe(1600)
+  await go(page, 'Dashboard')
+  await page.getByRole('button', { name: 'Grid', exact: true }).click()
+  await expect(page.locator('.poster-grid li')).toHaveCount(48)
+  await page.getByRole('button', { name: 'Next', exact: true }).click()
+  const tile = page.locator('.poster-grid li').filter({ hasText: 'Film 55' })
+  await expect(tile).toContainText('+1.0 ★')
+  await expect(page.locator('.poster-grid li')).toHaveCount(7)
+  await page.getByRole('combobox', { name: 'Show', exact: true }).selectOption('Comparisons')
+  await expect(tile).toContainText('0 comparisons')
+  await page.getByRole('searchbox', { name: 'Search collection' }).fill('Film 01')
+  await expect(page.locator('.poster-grid li')).toHaveCount(1)
+  await expect(page.locator('.poster-grid li')).toContainText('Film 01')
+})

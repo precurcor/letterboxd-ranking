@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { posterCandidates, movieId } from '../application/posters'
 import { tmdb } from '../adapters/tmdb'
 import type { Film, Identity, Metadata } from '../domain/types'
 import { errorText, type Change } from './shared'
@@ -10,9 +11,13 @@ export function SearchTmdb({
   year,
   onPick,
   automatic = false,
+  imdb = '',
+  quiet = false,
 }: {
   title: string
   year: number | null
+  quiet?: boolean
+  imdb?: string
   automatic?: boolean
   onPick: (f: Identity, confirmed: boolean) => void
 }) {
@@ -26,22 +31,13 @@ export function SearchTmdb({
     let live = true
     setResults([])
     setStatus('')
-    if (!provider || !title || (!automatic && !attempt)) return
+    if (!provider || (!title && !imdb) || (!automatic && !attempt)) return
     setStatus('Searching TMDB…')
-    provider
-      .search(title, year)
-      .then(({ matches, complete }) => {
+    posterCandidates(provider, title, year, imdb)
+      .then(({ matches, exact }) => {
         if (!live) return
-        const normalize = (s: string) => s.normalize('NFC').trim().toLowerCase()
-        if (
-          automatic &&
-          complete &&
-          matches.length === 1 &&
-          year !== null &&
-          matches[0].year === year &&
-          normalize(matches[0].title) === normalize(title)
-        ) {
-          pick.current(matches[0], false)
+        if (automatic && exact) {
+          pick.current(exact, false)
           return
         }
         setResults(matches)
@@ -55,8 +51,8 @@ export function SearchTmdb({
     return () => {
       live = false
     }
-  }, [attempt, title, year, automatic, provider])
-  if (!provider) return null
+  }, [attempt, title, year, automatic, provider, imdb])
+  if (!provider || quiet) return null
   return (
     <div className="lookup">
       {status && <small role="status">{status}</small>}
@@ -92,10 +88,12 @@ export function SearchTmdb({
 
 export function MetadataTools({
   film,
+  quiet = false,
   immediate = false,
   onFound,
 }: {
   film: Film
+  quiet?: boolean
   immediate?: boolean
   onFound?: (m: Metadata, confirmed: boolean) => void
 }) {
@@ -123,7 +121,7 @@ export function MetadataTools({
     return () => obs.disconnect()
   }, [visible, provider])
   useEffect(() => {
-    if (!visible || !id || !provider || film.metadata || !change) return
+    if (!visible || !id || !provider || film.metadata || film.posterOverride || !change) return
     let live = true
     setStatus('')
     provider
@@ -136,7 +134,13 @@ export function MetadataTools({
         }
         const saved = await change((s) => {
           const current = s.films.find((f) => f.id === film.id)
-          if (!live || !current || current.metadata || (current.tmdb && current.tmdb !== id))
+          if (
+            !live ||
+            !current ||
+            current.metadata ||
+            current.posterOverride ||
+            (current.tmdb && current.tmdb !== id)
+          )
             return s
           if (confirmed && s.films.some((f) => f.id !== current.id && f.tmdb === id))
             throw Error('This TMDB identity is already linked to another film.')
@@ -155,19 +159,21 @@ export function MetadataTools({
     return () => {
       live = false
     }
-  }, [visible, id, confirmed, provider, film.id, film.metadata, retry, change])
-  if (!provider || film.metadata) return null
+  }, [visible, id, confirmed, provider, film.id, film.metadata, film.posterOverride, retry, change])
+  if (!provider || film.metadata || film.posterOverride) return null
   return (
     <div ref={host} className="metadata-tools">
       {visible &&
         (!id ? (
           <SearchTmdb
+            quiet={quiet}
             automatic
             title={film.title}
             year={film.year}
+            imdb={film.imdb}
             onPick={(f, confirmed) => setPicked({ id: f.tmdb, confirmed })}
           />
-        ) : status ? (
+        ) : quiet ? null : status ? (
           <>
             <small role="status">{status}</small>
             <button onClick={() => setRetry((n) => n + 1)}>Retry details</button>
@@ -175,6 +181,77 @@ export function MetadataTools({
         ) : (
           <small>Loading film details…</small>
         ))}
+    </div>
+  )
+}
+
+// A poster correction affects artwork only. Keep all import/export identifiers intact.
+export function PosterCorrection({ film }: { film: Film }) {
+  const ctx = useContext(MetadataContext)
+  const [input, setInput] = useState(''),
+    [status, setStatus] = useState(''),
+    [loading, setLoading] = useState(false)
+  const [open, setOpen] = useState(false)
+  const provider = tmdb(),
+    id = movieId(input)
+  if (!provider || !ctx) return null
+  async function apply() {
+    if (!provider || !ctx || !id) return
+    setLoading(true)
+    setStatus('')
+    try {
+      const m = await provider.details(id)
+      if (!m.poster) throw Error('This TMDB film has no poster. Try another link.')
+      if (
+        await ctx.change(
+          (s) => ({
+            ...s,
+            films: s.films.map((f) =>
+              f.id === film.id ? { ...f, posterOverride: { tmdb: id, poster: m.poster } } : f,
+            ),
+          }),
+          true,
+        )
+      ) {
+        setStatus('Poster saved.')
+        setInput('')
+      }
+    } catch (e) {
+      setStatus(errorText(e))
+    } finally {
+      setLoading(false)
+    }
+  }
+  return (
+    <div className="poster-correction">
+      <button className="text-button" aria-expanded={open} onClick={() => setOpen(!open)}>
+        Set exact poster
+      </button>
+      {open && (
+        <>
+          <p>
+            {film.uri && (
+              <>
+                <a href={film.uri} target="_blank" rel="noreferrer">
+                  Open this film on Letterboxd ↗
+                </a>
+                .{' '}
+              </>
+            )}
+            {film.uri
+              ? 'Follow its TMDB link and paste the movie URL or ID here.'
+              : 'Paste the TMDB movie URL or numeric ID for this film.'}
+          </p>
+          <label>
+            TMDB movie URL or ID
+            <input value={input} onChange={(e) => setInput(e.target.value)} />
+          </label>
+          <button disabled={!id || loading || ctx.busy} onClick={() => void apply()}>
+            {loading ? 'Loading poster…' : 'Use this poster'}
+          </button>
+          {status && <small role="status">{status}</small>}
+        </>
+      )}
     </div>
   )
 }

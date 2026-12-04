@@ -117,3 +117,31 @@ it('rejects oversized row counts before accumulating an unrestricted import', ()
     readSheets([{ watched: false, text: 'Title,Rating\n' + 'Film,3\n'.repeat(50001) }]),
   ).toThrow(/50,000/)
 })
+
+it('uses the documented external ID and alternative-title endpoints for poster identity', async () => {
+  const paths: string[] = []
+  const p = createTmdb('fixture', async (input) => {
+    const u = new URL(String(input))
+    paths.push(u.pathname + u.search)
+    return Response.json(
+      u.pathname.includes('/find/')
+        ? {
+            movie_results: [
+              {
+                id: 42,
+                title: 'Display title',
+                original_title: 'Original',
+                release_date: '2001-01-01',
+              },
+            ],
+          }
+        : { titles: [{ iso_3166_1: 'GB', title: 'Alternative' }] },
+    )
+  })
+  expect((await p.findImdb('tt1234567'))?.originalTitle).toBe('Original')
+  expect(await p.alternativeTitles('42')).toEqual(['Alternative'])
+  expect(paths).toEqual([
+    '/3/find/tt1234567?external_source=imdb_id',
+    '/3/movie/42/alternative_titles',
+  ])
+})

@@ -21,6 +21,8 @@ export interface Metadata {
 }
 export interface Film extends Identity {
   id: string
+  posterOverride?: { tmdb: string; poster: string }
+  removed?: { previousElo: number | null; reviewed?: boolean }
   baseline: number | null
   elo: number | null
   locked: boolean
@@ -41,7 +43,10 @@ export const matchModes = [
   'Similar content',
 ] as const
 export type MatchMode = (typeof matchModes)[number]
+export const dashboardMetrics = ['Rating change', 'Comparisons', 'Current rating'] as const
 export interface Settings {
+  dashboardView: 'List' | 'Grid'
+  dashboardMetric: (typeof dashboardMetrics)[number]
   k: number
   mode: Mode
   match: MatchMode
@@ -122,6 +127,8 @@ export interface Library {
   draft: Draft | null
 }
 export const defaults: Settings = {
+  dashboardView: 'List',
+  dashboardMetric: 'Rating change',
   k: 64,
   mode: 'Three buttons',
   match: 'Adaptive',

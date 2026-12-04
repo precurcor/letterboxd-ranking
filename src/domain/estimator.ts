@@ -3,6 +3,7 @@ import type { Draft, Film, Identity, Settings } from './types'
 const slope = Math.LN10 / 400,
   variance = 400 ** 2
 export function startDraft(film: Identity, existing: Film | undefined, films: Film[]): Draft {
+  if (existing?.removed) throw Error('Restore this film in Settings first.')
   if (existing?.locked) throw Error('Unlock this film in the library before re-estimating.')
   const anchors = films
     .filter((f) => f.id !== existing?.id && !f.excluded && f.elo !== null)
@@ -44,18 +45,20 @@ export function fit(d: Draft, bounds: Settings['bounds'] = null) {
     distinct: new Set(data.map((e) => e.anchor)).size,
   }
 }
-export function nextAnchor(d: Draft) {
+export function nextAnchor(d: Draft, unavailable: ReadonlySet<string> = new Set()) {
   const r = fit(d).rating
   const last = new Map(d.seen.map((id, i) => [id, i]))
   const direction = d.seen.length % 2 ? 1 : -1
-  return [...d.anchors].sort((a, b) => {
-    const recency = (last.get(a.id) ?? -1) - (last.get(b.id) ?? -1)
-    if (recency) return recency
-    const preference = (x: number) => (d.seen.length && direction * (x - r) < 0 ? 1 : 0)
-    return (
-      preference(a.elo) - preference(b.elo) ||
-      Math.abs(a.elo - r) - Math.abs(b.elo - r) ||
-      a.id.localeCompare(b.id)
-    )
-  })[0]
+  return d.anchors
+    .filter((a) => !unavailable.has(a.id))
+    .sort((a, b) => {
+      const recency = (last.get(a.id) ?? -1) - (last.get(b.id) ?? -1)
+      if (recency) return recency
+      const preference = (x: number) => (d.seen.length && direction * (x - r) < 0 ? 1 : 0)
+      return (
+        preference(a.elo) - preference(b.elo) ||
+        Math.abs(a.elo - r) - Math.abs(b.elo - r) ||
+        a.id.localeCompare(b.id)
+      )
+    })[0]
 }

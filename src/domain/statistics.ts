@@ -52,7 +52,9 @@ export function statistics(s: Library) {
     meanDistinct: average(distinct),
     medianDistinct: median(distinct),
     stability: s.votes.length >= 5 ? median(movement) : null,
-    original: histogram(s.films.flatMap((f) => (f.baseline === null ? [] : [f.baseline]))),
+    original: histogram(
+      s.films.flatMap((f) => (f.removed || f.baseline === null ? [] : [f.baseline])),
+    ),
     current: histogram(ranked.map((f) => stars(f.elo!))),
     under: [...ranked]
       .filter((f) => !f.excluded)

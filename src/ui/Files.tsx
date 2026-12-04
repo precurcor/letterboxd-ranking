@@ -1,3 +1,4 @@
+import { RemovalChecklist } from './Removals'
 import { useState } from 'react'
 import { Download, Upload, Archive, FileUp } from 'lucide-react'
 import { csvSource, csvTarget } from '../adapters/csv'
@@ -29,6 +30,8 @@ export default function Files({ s, change, busy, report }: PageProps) {
   const [off, setOff] = useState<Set<string>>(new Set()),
     [query, setQuery] = useState(''),
     [sort, setSort] = useState('Title')
+  const [keepRemovals, setKeepRemovals] = useState(true)
+  const removedCount = s.films.filter((f) => f.removed).length
   const [parts, setParts] = useState<string[]>([])
   const rows = s.films.filter(changed),
     selected = rows.filter((f) => !off.has(f.id))
@@ -43,6 +46,7 @@ export default function Files({ s, change, busy, report }: PageProps) {
     if (!f) return
     setPreview(null)
     setSaved(null)
+    setKeepRemovals(true)
     setReading(true)
     try {
       if (isBackup) {
@@ -110,6 +114,17 @@ export default function Files({ s, change, busy, report }: PageProps) {
                 : 'Confirming replaces your library, baseline, comparison history, locks and draft.'}{' '}
               {rows.length} pending rating changes.
             </p>
+            {!preview.watchedOnly && removedCount > 0 && (
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={keepRemovals}
+                  onChange={(e) => setKeepRemovals(e.target.checked)}
+                />
+                Keep {removedCount} locally removed films and checklist progress. Clearing this
+                replaces the checklist.
+              </label>
+            )}
             {!preview.watchedOnly && s.settings.bounds && (
               <p>
                 Your enabled bounds of {s.settings.bounds.join('–')} ★ will clip{' '}
@@ -127,7 +142,7 @@ export default function Files({ s, change, busy, report }: PageProps) {
               className="primary"
               disabled={busy || !!preview.conflicts || !preview.rows.length}
               onClick={async () => {
-                if (await change((st) => importLibrary(st, preview))) {
+                if (await change((st) => importLibrary(st, preview, keepRemovals))) {
                   setPreview(null)
                   reset()
                   report('Collection imported.')
@@ -289,6 +304,7 @@ export default function Files({ s, change, busy, report }: PageProps) {
           </p>
         </details>
       </section>
+      <RemovalChecklist s={s} change={change} busy={busy} />
       <section className="panel">
         <h2>
           <Archive /> Library backup
