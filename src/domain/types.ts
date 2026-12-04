@@ -45,6 +45,7 @@ export const matchModes = [
 export type MatchMode = (typeof matchModes)[number]
 export const dashboardMetrics = ['Rating change', 'Comparisons', 'Current rating'] as const
 export interface Settings {
+  showFilmRemoval: boolean
   dashboardView: 'List' | 'Grid'
   dashboardMetric: (typeof dashboardMetrics)[number]
   k: number
@@ -127,6 +128,7 @@ export interface Library {
   draft: Draft | null
 }
 export const defaults: Settings = {
+  showFilmRemoval: false,
   dashboardView: 'List',
   dashboardMetric: 'Rating change',
   k: 64,

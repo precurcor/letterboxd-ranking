@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { setRemoved, titleOf } from '../application/library'
 import { type Film } from '../domain/types'
 import { type PageProps } from './shared'
@@ -62,61 +61,5 @@ export function RemovalChecklist({ s, change, busy }: Pick<PageProps, 's' | 'cha
         ))}
       </ul>
     </section>
-  )
-}
-
-export function RemoveFilmSettings(props: PageProps) {
-  const { s, busy, change, report } = props
-  const [query, setQuery] = useState(''),
-    [selected, setSelected] = useState('')
-  const films = s.films
-    .filter((f) => !f.removed && filmLabel(f).toLowerCase().includes(query.trim().toLowerCase()))
-    .sort((a, b) => filmLabel(a).localeCompare(filmLabel(b)))
-  const film = films.find((f) => f.id === selected)
-  return (
-    <>
-      <section className="panel">
-        <h2>Remove a film from ratings</h2>
-        <p>
-          Remove a film from your local collection and future comparisons. You can restore its exact
-          rating here.
-        </p>
-        <div className="toolbar">
-          <input
-            aria-label="Find film to remove"
-            type="search"
-            placeholder="Find a film…"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-          <select
-            aria-label="Film to remove"
-            value={film?.id ?? ''}
-            onChange={(e) => setSelected(e.target.value)}
-          >
-            <option value="">Select a film</option>
-            {films.map((f) => (
-              <option key={f.id} value={f.id}>
-                {filmLabel(f)}
-                {f.locked ? ' · Locked' : ''}
-              </option>
-            ))}
-          </select>
-          <button
-            disabled={busy || !film || film.locked}
-            onClick={async () => {
-              if (film && (await change((st) => setRemoved(st, film.id, true)))) {
-                report(filmLabel(film) + ' removed locally. See the Letterboxd checklist below.')
-                setSelected('')
-              }
-            }}
-          >
-            Remove from ratings
-          </button>
-        </div>
-        {film?.locked && <small>Unlock this film in Library first.</small>}
-      </section>
-      <RemovalChecklist {...props} />
-    </>
   )
 }

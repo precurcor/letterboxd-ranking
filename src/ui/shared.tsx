@@ -191,7 +191,7 @@ export function FilmCard({
         {film.year ?? 'Year unknown'}
         {film.locked ? ' · Locked anchor' : ''}
       </p>
-      {onRemove && (
+      {settings.showFilmRemoval && onRemove && (
         <button
           type="button"
           className="remove-film"

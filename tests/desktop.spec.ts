@@ -264,6 +264,19 @@ test('dashboard views, film removal checklist, restoration and view preferences 
   await load(page)
   await go(page, 'Compare films')
   await expect(page.getByRole('button', { name: 'Equal', exact: true })).toBeVisible()
+  const removalButtons = page.getByRole('button', { name: /^Remove .+ from ratings$/ })
+  const toggle = page.getByRole('checkbox', {
+    name: 'Show “Remove from ratings” on comparison cards',
+  })
+  await expect(removalButtons).toHaveCount(0)
+  await go(page, 'Settings')
+  await expect(toggle).not.toBeChecked()
+  await toggle.click()
+  await expect(toggle).toBeChecked()
+  await page.reload()
+  await expect(toggle).toBeChecked()
+  await go(page, 'Compare films')
+  await expect(removalButtons).toHaveCount(2)
   const prior = await state(page)
   const film = prior.films.find((f) => f.id === prior.pair![0])!
   await page
@@ -291,13 +304,15 @@ test('dashboard views, film removal checklist, restoration and view preferences 
   await page.getByRole('button', { name: 'List', exact: true }).click()
   await expect(page.locator('.poster-list li')).toHaveCount(prior.films.length - 1)
   await go(page, 'Settings')
+  await toggle.click()
+  await expect(toggle).not.toBeChecked()
+  await go(page, 'Compare films')
+  await expect(page.getByRole('button', { name: 'Equal', exact: true })).toBeVisible()
+  await expect(removalButtons).toHaveCount(0)
+  await go(page, 'Import / Export')
   await expect(check).toBeChecked()
   await page.getByRole('button', { name: 'Restore locally' }).click()
   await expect.poll(async () => (await state(page)).films).toEqual(prior.films)
-  await page.getByLabel('Find film to remove').fill(film.title)
-  await page.getByLabel('Film to remove', { exact: true }).selectOption(film.id)
-  await page.getByRole('button', { name: 'Remove from ratings', exact: true }).click()
-  await expect(check).toBeVisible()
 })
 
 test('an exact TMDB link corrects a cached poster and the grid uses it after reload', async ({
@@ -370,13 +385,11 @@ test('the grid reaches the full catalogue and distinguishes rating change from c
     { length: 55 },
     (_, i) => 'Film ' + String(i + 1).padStart(2, '0') + ',2001,3',
   )
-  await page
-    .getByLabel('Choose ZIP or CSV')
-    .setInputFiles({
-      name: 'ratings.csv',
-      mimeType: 'text/csv',
-      buffer: Buffer.from(['Name,Year,Rating', ...lines].join('\n')),
-    })
+  await page.getByLabel('Choose ZIP or CSV').setInputFiles({
+    name: 'ratings.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(['Name,Year,Rating', ...lines].join('\n')),
+  })
   await page.getByRole('button', { name: 'Confirm ratings import' }).click()
   await expect(page.getByRole('status')).toContainText('Collection imported')
   await go(page, 'Library')

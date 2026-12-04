@@ -50,6 +50,7 @@ const bounds = z
   .refine((v) => v[0] <= v[1])
   .nullable()
 const settings = z.object({
+  showFilmRemoval: bool.default(false),
   dashboardView: z.enum(['List', 'Grid']).default('List'),
   dashboardMetric: z.enum(dashboardMetrics).default('Rating change'),
   k: n.int().min(8).max(256).multipleOf(8),

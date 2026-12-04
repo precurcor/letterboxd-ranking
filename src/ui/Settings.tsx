@@ -1,4 +1,3 @@
-import { RemoveFilmSettings } from './Removals'
 import { useState } from 'react'
 import { applyScores, boundsPreview } from '../application/library'
 import { setCredential, tmdb } from '../adapters/tmdb'
@@ -109,6 +108,15 @@ export default function SettingsPage(props: PageProps) {
           />
         </label>
         <small>8 conservative · 64 default · 256 aggressive. Applies to future votes.</small>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={s.settings.showFilmRemoval}
+            disabled={busy}
+            onChange={(e) => patch({ showFilmRemoval: e.target.checked })}
+          />
+          Show “Remove from ratings” on comparison cards
+        </label>
         <h3 className="subhead">Comparison hints</h3>
         <div className="checks">
           {(['original', 'current', 'scores', 'preview'] as const).map((k) => (
@@ -130,7 +138,6 @@ export default function SettingsPage(props: PageProps) {
           ))}
         </div>
       </section>
-      <RemoveFilmSettings {...props} />
       <section className="panel">
         <h2>Hard Elo bounds</h2>
         <label className="check">

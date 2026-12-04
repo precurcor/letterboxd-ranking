@@ -40,6 +40,7 @@ it('removal survives backup, preserves exact undo, and skips regular and active 
 it('older backups default to list view and active films', () => {
   const s = { ...empty(), films: [film('A')] }
   const raw = JSON.parse(backup(s))
+  delete raw.settings.showFilmRemoval
   delete raw.settings.dashboardView
   delete raw.settings.dashboardMetric
   expect(restore(JSON.stringify(raw))).toEqual(s)
