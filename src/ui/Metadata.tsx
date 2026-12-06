@@ -36,8 +36,9 @@ export function SearchTmdb({
     posterCandidates(provider, title, year, imdb)
       .then(({ matches, exact }) => {
         if (!live) return
-        if (automatic && exact) {
-          pick.current(exact, false)
+        const first = exact ?? matches[0]
+        if (automatic && first) {
+          pick.current(first, false)
           return
         }
         setResults(matches)

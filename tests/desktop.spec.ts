@@ -1,6 +1,10 @@
 import { test, expect, type Page } from '@playwright/test'
 import { state } from './browser-state'
 import { project, slider } from '../src/domain/elo'
+test.beforeEach(async ({ page }) => {
+  await page.route('https://v3-cinemeta.strem.io/**', route => route.abort())
+  await page.route('https://api.tvmaze.com/**', route => route.abort())
+})
 async function go(page: Page, name: string) {
   await page.getByRole('navigation').getByRole('link', { name, exact: true }).click()
 }
@@ -181,10 +185,9 @@ test('optional metadata search and details use the selected identity and exclude
     .getByRole('row')
     .filter({ has: page.locator('summary').filter({ hasText: 'Glass Harbour' }) })
   await row.locator('summary').click()
-  await row.getByLabel('Choose TMDB result').selectOption('12')
   await expect(row.getByText(/Synthetic Director · 81 min/)).toBeVisible()
   const saved = await state(page)
-  expect(saved.films.find((f) => f.tmdb === '12')?.metadata?.poster).toBe('')
+  expect(saved.films.find((f) => f.title === 'Glass Harbour')?.tmdb).toBe('')
   expect(JSON.stringify(saved)).not.toContain(fakeToken)
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Film library' })).toBeVisible()
@@ -409,4 +412,58 @@ test('the grid reaches the full catalogue and distinguishes rating change from c
   await page.getByRole('searchbox', { name: 'Search collection' }).fill('Film 01')
   await expect(page.locator('.poster-grid li')).toHaveCount(1)
   await expect(page.locator('.poster-grid li')).toContainText('Film 01')
+})
+
+test('key-free posters rank movie years and find a series for an episode', async ({ page }) => {
+  await page.route('https://v3-cinemeta.strem.io/**', (r) =>
+    r.fulfill({
+      json: {
+        metas: r.request().url().includes('Synthetic%20Movie')
+          ? [
+              {
+                name: 'Synthetic Movie',
+                releaseInfo: '1980',
+                poster: 'https://example.org/old.jpg',
+              },
+              {
+                name: 'Synthetic Movie',
+                releaseInfo: '2020',
+                poster: 'https://example.org/movie.jpg',
+              },
+            ]
+          : [],
+      },
+    }),
+  )
+  await page.route('https://api.tvmaze.com/**', (r) =>
+    r.fulfill({
+      json: { name: 'Synthetic Series', image: { medium: 'https://static.tvmaze.com/series.jpg' } },
+    }),
+  )
+  await page.route(/https:\/\/(example.org|static.tvmaze.com)\/.*\.jpg$/, (r) =>
+    r.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="2" height="3"/>',
+    }),
+  )
+  await page.goto('./#files')
+  await page
+    .getByLabel('Choose ZIP or CSV')
+    .setInputFiles({
+      name: 'ratings.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(
+        'Name,Year,Rating\nSynthetic Movie,2020,3\nSynthetic Series: Synthetic Special,2021,4',
+      ),
+    })
+  await page.getByRole('button', { name: 'Confirm ratings import' }).click()
+  await go(page, 'Compare films')
+  for (const file of ['movie.jpg', 'series.jpg']) {
+    const image = page.locator('.poster img[src$="' + file + '"]')
+    await expect
+      .poll(async () =>
+        image.evaluateAll((imgs) => imgs.some((img) => (img as HTMLImageElement).naturalWidth > 0)),
+      )
+      .toBe(true)
+  }
 })

@@ -1,5 +1,6 @@
 // Run from a fresh browser context against the URL returned by deploy-pages.
 import { chromium, expect } from '@playwright/test'
+import { Buffer } from 'node:buffer'
 import process from 'node:process'
 import console from 'node:console'
 
@@ -23,6 +24,16 @@ try {
     await page.reload()
     await expect(page.getByLabel('Choose ZIP or CSV')).toBeAttached({ timeout: 6000 })
   }).toPass({ timeout: 120000, intervals: [2000, 5000, 10000] })
+  await page.getByLabel('Choose ZIP or CSV').setInputFiles({
+    name: 'ratings.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from('Name,Year,Rating\nInception,2010,3\nThe X-Files: Pilot,1993,3'),
+  })
+  await page.getByRole('button', {name: 'Confirm ratings import'}).click()
+  await page.getByRole('navigation').getByRole('link', {name: 'Compare films'}).click()
+  await expect.poll(() => page.locator('.poster img').evaluateAll(images =>
+    images.filter(image => image.naturalWidth > 0).length), {timeout:60000}).toBe(2)
+  console.log('A film and a series-prefixed episode displayed artwork without a key.')
   console.log('Published bundle opened in Chromium and refreshed on the import route.')
 } finally {
   await browser.close()

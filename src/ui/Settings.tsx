@@ -206,8 +206,10 @@ export default function SettingsPage(props: PageProps) {
       <section className="panel form">
         <h2>Optional TMDB metadata</h2>
         <p>
-          Enable title searches, posters and credits with your own TMDB credential. Searches send
-          film titles, years or IDs to TMDB. Ratings and comparison history stay local.
+          Visible films automatically look up artwork through Cinemeta and{' '}
+          <a href="https://www.tvmaze.com/">TVmaze</a>. TV episodes can use their series poster. A
+          TMDB credential adds credits and alternative artwork. TMDB searches send film titles,
+          years or IDs to TMDB. Ratings and comparison history stay local.
         </p>
         <label>
           API read access token or v3 key

@@ -1,3 +1,4 @@
+import Poster from './Poster'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Film as FilmIcon,
@@ -129,17 +130,7 @@ export function FilmCard({
           <FilmIcon size={34} />
           <span>{titleOf(film)}</span>
         </div>
-        {artwork ? (
-          <img
-            key={artwork}
-            src={artwork}
-            alt=""
-            loading="lazy"
-            onError={(e) => {
-              e.currentTarget.hidden = true
-            }}
-          />
-        ) : null}
+        <Poster key={film.id} title={film.title} year={film.year} preferred={artwork} />
         {choose && (
           <button
             className="poster-choice"

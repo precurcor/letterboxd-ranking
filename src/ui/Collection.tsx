@@ -1,3 +1,4 @@
+import Poster from './Poster'
 import { useMemo, useState } from 'react'
 import { Film as FilmIcon, Grid3X3, List } from 'lucide-react'
 import { titleOf } from '../application/library'
@@ -76,17 +77,7 @@ export default function Collection({ s, change }: Pick<PageProps, 's' | 'change'
           <li key={f.id}>
             <div className="catalogue-poster">
               <FilmIcon size={24} />
-              {posterFor(f) && (
-                <img
-                  key={posterFor(f)}
-                  src={posterFor(f)}
-                  alt=""
-                  loading="lazy"
-                  onError={(e) => {
-                    e.currentTarget.hidden = true
-                  }}
-                />
-              )}
+              <Poster key={f.id} title={f.title} year={f.year} preferred={posterFor(f)} />
             </div>
             <div className="caption">
               <strong>{titleOf(f)}</strong> <small>{f.year}</small>

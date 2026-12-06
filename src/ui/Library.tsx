@@ -1,4 +1,4 @@
-import { tmdb } from '../adapters/tmdb'
+import Poster from './Poster'
 import { posterFor } from '../application/posters'
 import { MetadataTools, PosterCorrection } from './Metadata'
 import { useMemo, useState } from 'react'
@@ -36,12 +36,6 @@ export default function LibraryPage(props: PageProps) {
     <>
       <Heading title="Film library" action={<UndoButton {...props} />}>
         {collection.length} films in your collection
-        {!tmdb() && collection.length > 0 && (
-          <>
-            {' '}
-            · <a href="#settings">Enable TMDB posters</a>
-          </>
-        )}
       </Heading>
       <div className="toolbar">
         <label className="search">
@@ -82,17 +76,7 @@ export default function LibraryPage(props: PageProps) {
                     <div className="library-film">
                       <span className="library-poster">
                         <FilmIcon size={16} />
-                        {posterFor(f) && (
-                          <img
-                            key={posterFor(f)}
-                            src={posterFor(f)}
-                            alt=""
-                            loading="lazy"
-                            onError={(e) => {
-                              e.currentTarget.hidden = true
-                            }}
-                          />
-                        )}
+                        <Poster key={f.id} title={f.title} year={f.year} preferred={posterFor(f)} />
                       </span>
                       <div>
                         <details>
