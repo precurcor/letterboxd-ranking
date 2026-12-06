@@ -1,44 +1,12 @@
 import { useState } from 'react'
 import { applyScores, boundsPreview } from '../application/library'
-import { setCredential, tmdb } from '../adapters/tmdb'
 import { matchModes, type Settings } from '../domain/types'
 import { Heading, StarSelect, UndoButton, errorText, type PageProps } from './shared'
 export default function SettingsPage(props: PageProps) {
-  const { s, change, busy, report } = props
-  const [token, setToken] = useState(''),
-    [connected, setConnected] = useState(!!tmdb()),
-    [boundsOn, setBoundsOn] = useState(!!s.settings.bounds),
+  const { s, change, busy } = props
+  const [boundsOn, setBoundsOn] = useState(!!s.settings.bounds),
     [lo, setLo] = useState(s.settings.bounds?.[0] ?? 0.5),
     [hi, setHi] = useState(s.settings.bounds?.[1] ?? 5)
-  const [checking, setChecking] = useState(false)
-  const [diagnostic, setDiagnostic] = useState('')
-  async function testPosters() {
-    const provider = tmdb()
-    if (!provider) return
-    setChecking(true)
-    setDiagnostic('Checking TMDB with a public film…')
-    try {
-      const m = await provider.details('11')
-      if (provider !== tmdb()) return
-      let message = 'TMDB accepted the credential. This film has no poster.'
-      if (m.poster) {
-        const image = new Image()
-        image.referrerPolicy = 'no-referrer'
-        image.src = m.poster
-        try {
-          await image.decode()
-          message = 'TMDB accepted the credential and the poster loaded.'
-        } catch {
-          message = 'TMDB returned film details, but the poster could not load from image.tmdb.org.'
-        }
-      }
-      if (provider === tmdb()) setDiagnostic(message)
-    } catch (e) {
-      if (provider === tmdb()) setDiagnostic(errorText(e))
-    } finally {
-      setChecking(false)
-    }
-  }
   const proposed: Settings['bounds'] = boundsOn ? [lo, hi] : null
   let count = 0,
     conflict = ''
@@ -203,82 +171,22 @@ export default function SettingsPage(props: PageProps) {
           </label>
         </div>
       </section>
-      <section className="panel form">
-        <h2>Optional TMDB metadata</h2>
-        <p>
-          Visible films automatically look up artwork through Cinemeta and{' '}
-          <a href="https://www.tvmaze.com/">TVmaze</a>. TV episodes can use their series poster. A
-          TMDB credential adds credits and alternative artwork. TMDB searches send film titles,
-          years or IDs to TMDB. Ratings and comparison history stay local.
-        </p>
-        <label>
-          API read access token or v3 key
-          <input
-            type="password"
-            autoComplete="off"
-            value={token}
-            onChange={(e) => setToken(e.target.value)}
-          />
-        </label>
-        <div className="toolbar">
-          <button
-            disabled={!token.trim()}
-            onClick={() => {
-              setCredential(token)
-              setDiagnostic('')
-              setToken('')
-              setConnected(true)
-              report('Credential enabled in memory for this tab.')
-            }}
-          >
-            Use credential
-          </button>
-          <button
-            disabled={!connected}
-            onClick={() => {
-              setCredential('')
-              setDiagnostic('')
-              setToken('')
-              setConnected(false)
-              report('Credential removed.')
-            }}
-          >
-            Remove credential
-          </button>
-          <button disabled={!connected || checking} onClick={() => void testPosters()}>
-            Test poster connection
-          </button>
-        </div>
-        <small>
-          {diagnostic && (
-            <span className="block" role="status">
-              {diagnostic}
-            </span>
-          )}
-          {connected ? 'Credential in session memory' : 'No credential configured'} · Cleared on
-          reload · Excluded from backups
-        </small>
-      </section>
       <section className="panel">
         <h2>Privacy & credits</h2>
         <p>
           Independent, unofficial and non-commercial. Private browsing or clearing site data can
           remove your library. Save backups regularly.
         </p>
+        <p>
+          Posters come from Cinemeta and <a href="https://www.tvmaze.com/">TVmaze</a>. Compare
+          preloads the next two pairs.
+        </p>
         <a
           href="https://www.themoviedb.org/about/logos-attribution"
           target="_blank"
           rel="noreferrer"
         >
-          {connected ? (
-            <img
-              width="85"
-              alt="TMDB"
-              src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg"
-            />
-          ) : (
-            'TMDB attribution'
-          )}
+          TMDB attribution for previously cached metadata
         </a>
         <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
       </section>

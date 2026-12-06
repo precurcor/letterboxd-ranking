@@ -138,8 +138,25 @@ export function undo(s: Library): Library {
     undo: s.undo.slice(0, -1),
   }
 }
-export function advance(s: Library, pool = s.films.filter(predicate(s.filters))): Library {
+export function advance(
+  s: Library,
+  pool = s.films.filter(predicate(s.filters)),
+  planned?: Library['pair'],
+): Library {
   const recent = s.pair ? [...s.recent, pairKey(...s.pair)].slice(-10) : s.recent
+  if (planned && planned[0] !== planned[1]) {
+    const [a, b] = planned.map((id) => pool.find((f) => f.id === id))
+    if (
+      a &&
+      b &&
+      a.elo !== null &&
+      b.elo !== null &&
+      !a.excluded &&
+      !b.excluded &&
+      !(a.locked && b.locked)
+    )
+      return { ...s, recent, pair: planned }
+  }
   return { ...s, recent, pair: match(pool, s.votes, recent, s.settings.match) }
 }
 export function vote(
@@ -148,6 +165,7 @@ export function vote(
   outcome: Outcome,
   session: string,
   eligible = predicate(s.filters),
+  planned?: Library['pair'],
 ): Library {
   if (!s.pair || pair.some((id, i) => s.pair![i] !== id))
     throw Error('Pair changed. Review the new pair.')
@@ -184,7 +202,7 @@ export function vote(
     ),
     votes: [...s.votes, event],
   }
-  return checkpoint(s, advance(next, next.films.filter(eligible)), pair, 'comparison')
+  return checkpoint(s, advance(next, next.films.filter(eligible), planned), pair, 'comparison')
 }
 export function editFilm(
   s: Library,

@@ -9,6 +9,7 @@ import {
   editFilm,
   setRemoved,
   undo,
+  vote,
 } from '../src/application/library'
 import { movieId, posterCandidates } from '../src/application/posters'
 import type { MetadataProvider, MovieMatch } from '../src/application/providers'
@@ -113,4 +114,24 @@ it('keeps removals on fresh and watched-only imports, including reviewed films m
   }
   expect(importLibrary(removed, sheet, false).films.every((f) => !f.removed)).toBe(true)
   expect(importLibrary(removed, { ...sheet, watchedOnly: true }).films).toEqual(removed.films)
+})
+
+it('validates a preloaded pair against the updated pool and records only the actual vote', () => {
+  const films = [film('A'), film('B'), film('C'), film('D')]
+  const s = { ...empty(), films, pair: ['A', 'B'] as [string, string] }
+  const queued: [string, string] = ['C', 'D']
+  expect(advance(s, films, queued).pair).toBe(queued)
+  const next = vote(s, s.pair, { s: 1, w: 1 }, 'test', undefined, queued)
+  expect(next.pair).toBe(queued)
+  expect(next.votes).toHaveLength(1)
+  expect(undo(next)).toEqual(s)
+  const filtered = advance(s, films.slice(0, 2), queued)
+  expect(filtered.pair?.sort()).toEqual(['A', 'B'])
+  expect(
+    advance(
+      s,
+      films.map((f) => ({ ...f, locked: true })),
+      queued,
+    ).pair,
+  ).toBeNull()
 })

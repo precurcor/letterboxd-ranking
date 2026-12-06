@@ -1,7 +1,10 @@
+import { warmPoster } from './Poster'
+import { posterFor } from '../application/posters'
+import type { Library } from '../domain/types'
 import MatchFilters from './Filters'
 import { predicate } from '../domain/filters'
 import { contentAvailable } from '../domain/match'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { advance, setRemoved, titleOf, undo, vote } from '../application/library'
 import { project, slider } from '../domain/elo'
 import { Decisions, Empty, FilmCard, Heading, signed, UndoButton, type PageProps } from './shared'
@@ -20,8 +23,32 @@ export default function Compare(props: PageProps) {
   }, [s.pair, pool, change])
   const pair = s.pair,
     [a, b] = pair ? pair.map((id) => s.films.find((f) => f.id === id)) : []
+  const plan = useRef<{ owner: Library; next: Library['pair']; later: Library['pair'] } | null>(
+    null,
+  )
+  useEffect(() => {
+    const old = plan.current
+    plan.current = null
+    if (!s.pair) return
+    const retained =
+      old &&
+      old.next === s.pair &&
+      old.owner.filters === s.filters &&
+      old.owner.settings.match === s.settings.match
+        ? old.later
+        : null
+    const first = advance(s, pool, retained)
+    const second = advance(first, pool)
+    plan.current = { owner: s, next: first.pair, later: second.pair }
+    const timer = window.setTimeout(() => {
+      const ids = new Set([...(first.pair ?? []), ...(second.pair ?? [])])
+      for (const f of pool) if (ids.has(f.id)) void warmPoster(f.title, f.year, posterFor(f))
+    }, 80)
+    return () => window.clearTimeout(timer)
+  }, [s, pool])
+  const upcoming = (st: Library) => (plan.current?.owner === st ? plan.current.next : null)
   const act = (o: ReturnType<typeof slider>) => {
-    if (pair) void change((st) => vote(st, pair, o, session))
+    if (pair) void change((st) => vote(st, pair, o, session, undefined, upcoming(st)))
   }
   async function remove(f: typeof a) {
     if (f && (await change((st) => setRemoved(st, f.id, true), true)))
@@ -73,7 +100,7 @@ export default function Compare(props: PageProps) {
             busy={busy}
             act={act}
             skip={async () => {
-              if (await change(advance)) setSkips((n) => n + 1)
+              if (await change((st) => advance(st, undefined, upcoming(st)))) setSkips((n) => n + 1)
             }}
             undo={() => void change(undo)}
             renderPreview={(o) => {

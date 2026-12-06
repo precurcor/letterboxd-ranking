@@ -72,19 +72,11 @@ Spreadsheet-sensitive title-only rows need an exact identifier before export. On
 3. Open the Letterboxd importer yourself. Inspect every match and avoid diary creation. Proceed only if the summary matches the intended changes. [Letterboxd Import](https://letterboxd.com/import/)
 4. Verify the films’ default ratings and check that old diary and review entries remain intact. Restore the original ratings and verify again. If overwrite fails, stop the bulk import and use the changed-rating table and film links for manual updates.
 
-## Optional TMDB metadata
-
-Obtain a personal API read access token in your TMDB account and enter it in Settings. A v3 API key also works. Credentials stay in this tab’s memory and clear on reload. They are excluded from backups. Bearer tokens travel in the authorization header. Legacy v3 keys use TMDB’s documented query parameter. [TMDB authentication](https://developer.themoviedb.org/docs/authentication-application)
+## Posters
 
 Visible dashboard films, library rows and comparison cards automatically load posters without a key or extension. The app sends the title to the public Cinemeta catalogue and uses the first poster after ranking by title and release year. For a missing film or a series-prefixed episode it also checks TVmaze and the series catalogue. Episodes can display their parent series artwork. These lookups never change the film’s identity or rating. [TVmaze](https://www.tvmaze.com/api) · [Stremio catalog API](https://github.com/Stremio/stremio-addon-sdk)
 
-With optional TMDB metadata enabled, cached TMDB artwork takes priority. The lookup uses a TMDB or IMDb ID when available. Otherwise it checks release year and title, including original and alternative titles. It retries a broader search for missing titles and uses the first ranked artwork result automatically. Automatic artwork choices preserve the CSV identifiers. Film titles, years or IDs go to TMDB and the images load from its CDN. Use **Settings → Test poster connection** to check both with a public film.
-
-For a missing or incorrect poster, enable TMDB, then choose **Set exact poster** under a comparison card or inside the film’s Library details. Open the original Letterboxd film link, follow its TMDB link and paste that movie URL or numeric ID. The correction applies to the artwork and survives reloads and backups. Letterboxd sources its film posters from TMDB. The app uses the exported Letterboxd link for identification and opens it only when you click. [Letterboxd film data](https://letterboxd.com/about/film-data/) · [TMDB lookup methods](https://developer.themoviedb.org/docs/finding-data)
-
-Re-enter the session credential after a reload to fetch additional films. Saved metadata and poster URLs persist in IndexedDB. Offline image availability depends on the browser cache. Missing credentials or posters leave all rating controls available.
-
-This product uses the TMDB API but is not endorsed or certified by TMDB. The application is independent, unofficial and non-commercial. [TMDB attribution](https://developer.themoviedb.org/docs/faq)
+Compare prepares up to two future pairs and downloads their artwork while you decide. These selections use the current matchmaking mode; a change in eligibility can replace a queued pair. Previously saved metadata and poster overrides remain usable.
 
 ## Privacy and persistence
 
